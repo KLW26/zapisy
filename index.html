@@ -4026,52 +4026,210 @@
             .catch(() => alert("❌ Wystąpił problem podczas zapisywania zmian."));
     }
 
-    async function sendDiscordNotification(driverId, driverStatus, gamertag, discordTag, firstname, lastname, platform, device, asysty, reserveWantsMain, isEdit = false, existingMessageId = null, driverSplit = "Split 2", birthdate = "", extra = {}) {
-        if (!webhookUrl) return;
-        // Własne rubryki jako dodatkowe pola wiadomości.
-        const customFields = allCustomFields().map(f => {
-            const shown = formatCustomValue(f, extra ? extra[f.id] : undefined);
-            return shown ? { name: f.pl.slice(0, 256), value: shown.slice(0, 1024), inline: true } : null;
-        }).filter(Boolean);
-        const isReserve = driverStatus === "Rezerwowy";
-        const discordPayload = { 
-            content: isEdit ? `✏️ Zaktualizowano zgłoszenie! Rola: **${driverStatus.toUpperCase()}**` : `🔔 Nowe zgłoszenie! Rola: **${driverStatus.toUpperCase()}**`, 
-            embeds: [{ 
-                title: isReserve ? `🟠 [REZERWA${driverSplit ? ' · ' + driverSplit : ''}] ${driverLabel({ gamertag, firstname, lastname, discordTag })}` : `🏎️ Nowy profil w bazie: ${driverLabel({ gamertag, firstname, lastname, discordTag })}`, 
-                color: isEdit ? 3901635 : (driverStatus === "Główny" ? 3066993 : 15105570), 
-                fields: [
-                    { name: "🎭 Rola", value: isReserve ? "⭐ Kierowca Rezerwowy" : "🏁 Kierowca Podstawowy", inline: true },
-                    ...(driverSplit ? [{ name: driverSplit === "Split 1" ? "🔴 Split" : "🔵 Split", value: driverSplit, inline: true }] : []),
-                    { name: "📱 Discord ID", value: discordTag ? `<@${discordTag}>` : '', inline: true }, 
-                    { name: "👤 Kierowca", value: `${firstname || ''} ${lastname || ''}`.trim(), inline: true }, 
-                    ...(birthdate ? [{ name: "🎂 Data urodzenia", value: birthdateLabel(birthdate), inline: true }] : []),
-                    { name: "💻 Platforma", value: platform, inline: true }, 
-                    { name: "🕹️ Kontroler", value: device, inline: true }, 
-                    { name: "🛠️ Asysty", value: asysty, inline: true }, 
-                    ...(isReserve ? [{ name: "⭐ Chęć jazdy w gł. splicie", value: reserveWantsMain ? "✅ Tak" : "❌ Nie", inline: true }] : []),
-                    ...customFields
-                ].filter(f => f.value !== '' && f.value != null).slice(0, 25), // Discord odrzuca puste pola i więcej niż 25
-                footer: { text: isEdit ? "Liga F1 · Edycja zgłoszenia (Admin)" : "Liga F1 · System rejestracji" }, 
-                timestamp: new Date().toISOString() 
-            }] 
+    // ---------- grafika zgłoszenia (PNG rysowany w przeglądarce) ----------
+    async function renderSignupCard(d) {
+        const FONTS = ['900 76px Orbitron', '500 30px Inter', '700 30px Inter'];
+        const sample = 'AaZz09ĄĆĘŁŃÓŚŹŻąćęłńóśźż';
+        // Czekamy na czcionki najwyżej 3 s; bez nich grafika powstanie czcionką systemową.
+        await Promise.race([Promise.all(FONTS.map(f => document.fonts.load(f, sample))).catch(() => {}), new Promise(r => setTimeout(r, 3000))]);
+
+        const W = 1200, PAD = 64, GAP = 18, INNER = W - PAD * 2;
+        const ui = (size, weight = 700) => `${weight} ${size}px Inter, sans-serif`;
+        // Orbitron nie ma wszystkich polskich liter, więc dla takich tekstów bierzemy Inter.
+        const display = (size, text) => /^[\x20-\x7E]*$/.test(text) ? `900 ${size}px Orbitron, Inter, sans-serif` : ui(size);
+        const canvas = document.createElement('canvas');
+        let g = canvas.getContext('2d');
+        const cut = (text, max) => {
+            if (g.measureText(text).width <= max) return text;
+            const chars = Array.from(text);
+            while (chars.length && g.measureText(chars.join('') + '…').width > max) chars.pop();
+            return chars.join('') + '…';
+        };
+        // Zawijanie tekstu; nadmiar kończy się wielokropkiem.
+        const wrap = (text, max, maxLines) => {
+            const lines = [];
+            let line = '';
+            String(text).split(/\s+/).filter(Boolean).forEach(word => {
+                const next = line ? `${line} ${word}` : word;
+                if (g.measureText(next).width <= max) { line = next; return; }
+                if (line) lines.push(line);
+                line = '';
+                Array.from(word).forEach(ch => {
+                    if (g.measureText(line + ch).width > max) { lines.push(line); line = ''; }
+                    line += ch;
+                });
+            });
+            if (line) lines.push(line);
+            if (lines.length > maxLines) { lines.length = maxLines; lines[maxLines - 1] = cut(lines[maxLines - 1] + '…', max); }
+            return lines;
         };
 
-        try {
-            if (existingMessageId) {
-                // Istniejąca wiadomość już jest na Discordzie — edytujemy ją zamiast tworzyć nową.
-                const r = await fetch(`${webhookUrl}/messages/${existingMessageId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(discordPayload) });
-                if (r.ok) return;
-                // Np. wiadomość wysłał stary (usunięty) webhook — wtedy wysyłamy nową i zapamiętujemy jej ID.
-                console.warn('Discord: nie udało się zaktualizować wiadomości', r.status, await r.text().catch(() => ''));
+        // Układ kafelków: po trzy w rzędzie, ostatni niepełny rząd rozciąga się na całą szerokość.
+        const tiles = d.tiles.filter(t => t.value);
+        const rows = [];
+        for (let i = 0; i < tiles.length; i += 3) {
+            const items = tiles.slice(i, i + 3);
+            const width = (INNER - GAP * (items.length - 1)) / items.length;
+            g.font = ui(28);
+            items.forEach(t => { t.lines = wrap(t.value, width - 44, 3); });
+            rows.push({ items, width, height: 80 + Math.max(...items.map(t => t.lines.length)) * 36 });
+        }
+        const TOP = 420;
+        const H = TOP + rows.reduce((sum, r) => sum + r.height + GAP, 0) + 86;
+        canvas.width = W;
+        canvas.height = H;
+        g = canvas.getContext('2d');
+        g.textBaseline = 'alphabetic';
+
+        const box = (x, y, w, h, r) => {
+            g.beginPath();
+            g.moveTo(x + r, y);
+            g.arcTo(x + w, y, x + w, y + h, r);
+            g.arcTo(x + w, y + h, x, y + h, r);
+            g.arcTo(x, y + h, x, y, r);
+            g.arcTo(x, y, x + w, y, r);
+            g.closePath();
+        };
+
+        // Tło, poświata w kolorze splitu i ukośne pasy.
+        const bg = g.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#171923'); bg.addColorStop(1, '#090a0e');
+        g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        const glow = g.createRadialGradient(W - 120, 40, 0, W - 120, 40, 620);
+        glow.addColorStop(0, d.color + '55'); glow.addColorStop(1, d.color + '00');
+        g.fillStyle = glow; g.fillRect(0, 0, W, H);
+        [[830, 70, 'ee'], [922, 34, '99'], [978, 18, '55'], [1016, 8, '33']].forEach(([x, w, alpha]) => {
+            g.fillStyle = d.color + alpha;
+            g.beginPath();
+            g.moveTo(x + 150, 0); g.lineTo(x + 150 + w, 0); g.lineTo(x + w, 330); g.lineTo(x, 330);
+            g.closePath(); g.fill();
+        });
+        g.fillStyle = d.color; g.fillRect(0, 0, 16, H);
+
+        // Status i nazwa ligi.
+        g.font = ui(21);
+        const status = d.status.toUpperCase();
+        g.fillStyle = 'rgba(255,255,255,0.09)';
+        box(PAD, 48, g.measureText(status).width + 62, 46, 23); g.fill();
+        g.fillStyle = d.color; g.beginPath(); g.arc(PAD + 25, 71, 7, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#ffffff'; g.fillText(status, PAD + 43, 79);
+        g.textAlign = 'right';
+        g.font = display(30, 'LIGA F1'); g.fillStyle = '#ffffff';
+        g.shadowColor = 'rgba(0,0,0,0.7)'; g.shadowBlur = 14;
+        g.fillText('LIGA F1', W - PAD, 82);
+        g.shadowBlur = 0;
+        g.textAlign = 'left';
+
+        // Nick (zmniejsza się, gdy jest długi) i imię z nazwiskiem.
+        let size = 78;
+        g.font = display(size, d.nick);
+        while (size > 42 && g.measureText(d.nick).width > INNER) g.font = display(--size, d.nick);
+        g.fillStyle = '#ffffff';
+        g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 18;
+        g.fillText(cut(d.nick, INNER), PAD, 206);
+        g.font = ui(32, 500); g.fillStyle = '#c3c7d2';
+        g.fillText(cut(d.name, INNER), PAD, 260);
+        g.shadowBlur = 0;
+
+        // Plakietki: split, rola, chęć awansu.
+        let bx = PAD;
+        d.badges.forEach(b => {
+            g.font = ui(23);
+            const w = g.measureText(b.text).width + 44;
+            box(bx, 310, w, 56, 10);
+            if (b.fill) { g.fillStyle = b.fill; g.fill(); }
+            else { g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,0.35)'; g.stroke(); }
+            g.fillStyle = b.ink || '#ffffff';
+            g.fillText(b.text, bx + 22, 346);
+            bx += w + 14;
+        });
+
+        // Kafelki z danymi.
+        let y = TOP;
+        rows.forEach(r => {
+            r.items.forEach((t, i) => {
+                const x = PAD + i * (r.width + GAP);
+                box(x, y, r.width, r.height, 14);
+                g.fillStyle = 'rgba(255,255,255,0.055)'; g.fill();
+                g.fillStyle = d.color; g.fillRect(x + 22, y, 52, 5);
+                g.font = ui(17); g.fillStyle = '#8f95a5';
+                g.fillText(cut(t.label.toUpperCase(), r.width - 44), x + 22, y + 42);
+                g.font = ui(28); g.fillStyle = '#ffffff';
+                t.lines.forEach((line, n) => g.fillText(line, x + 22, y + 84 + n * 36));
+            });
+            y += r.height + GAP;
+        });
+
+        // Stopka z szachownicą.
+        g.font = ui(19, 500); g.fillStyle = '#7d8393';
+        g.fillText(d.footer, PAD, H - 34);
+        for (let col = 0; col < 18; col++) {
+            for (let line = 0; line < 3; line++) {
+                g.fillStyle = `rgba(255,255,255,${(col + line) % 2 ? 0.04 : 0.05 + col * 0.03})`;
+                g.fillRect(W - PAD - 216 + col * 12, H - 62 + line * 12, 12, 12);
             }
-            // Pierwsza wiadomość dla tego kierowcy (albo brak zapisanego ID) — tworzymy ją i zapamiętujemy jej ID w Firebase,
-            // żeby przyszłe edycje aktualizowały tę samą wiadomość zamiast tworzyć nowe.
-            const res = await fetch(`${webhookUrl}?wait=true`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(discordPayload) });
+        }
+        return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Nie udało się utworzyć grafiki')), 'image/png'));
+    }
+
+    async function sendDiscordNotification(driverId, driverStatus, gamertag, discordTag, firstname, lastname, platform, device, asysty, reserveWantsMain, isEdit = false, existingMessageId = null, driverSplit = "Split 2", birthdate = "", extra = {}) {
+        if (!webhookUrl) return;
+        // Własne rubryki jako dodatkowe kafelki na grafice.
+        const customTiles = allCustomFields().map(f => ({
+            label: f.pl,
+            // Na grafice nie ma miejsca na emoji z „✅ Tak” / „❌ Nie”.
+            value: formatCustomValue(f, extra ? extra[f.id] : undefined).replace(/^[✅❌] /, '')
+        }));
+        const isReserve = driverStatus === "Rezerwowy";
+        const splitColor = driverSplit === "Split 1" ? '#e10600' : driverSplit === "Split 2" ? '#1e6bff' : '#8b8f98';
+        const nick = driverLabel({ gamertag, firstname, lastname, discordTag });
+        const card = {
+            color: isReserve ? '#f59e0b' : splitColor,
+            status: isEdit ? 'Zgłoszenie zaktualizowane' : 'Nowe zgłoszenie',
+            nick,
+            name: `${firstname || ''} ${lastname || ''}`.trim(),
+            badges: [
+                ...(driverSplit ? [{ text: driverSplit.toUpperCase(), fill: splitColor }] : []),
+                isReserve ? { text: 'REZERWA', fill: '#f59e0b', ink: '#161200' } : { text: 'SKŁAD GŁÓWNY', fill: '#f4f5f7', ink: '#101116' },
+                ...(isReserve && reserveWantsMain ? [{ text: 'CHCE DO SKŁADU GŁÓWNEGO' }] : [])
+            ],
+            tiles: [
+                { label: 'Platforma', value: platform },
+                { label: 'Kontroler', value: device },
+                { label: 'Asysty', value: asysty },
+                { label: 'Data urodzenia', value: birthdate ? birthdateLabel(birthdate) : '' },
+                ...customTiles
+            ],
+            footer: `${isEdit ? 'Panel admina' : 'Formularz zgłoszeniowy'}  •  ${new Date().toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' })}`
+        };
+        let image;
+        try { image = await renderSignupCard(card); }
+        catch (err) { console.warn('Discord: błąd tworzenia grafiki', err); return; }
+        // Wiadomość to obrazek i wzmianka, która pinguje wyłącznie tego kierowcę.
+        const pingId = /^\d{17,20}$/.test(discordTag || '') ? discordTag : '';
+        const message = new FormData();
+        message.append('payload_json', JSON.stringify({
+            content: pingId ? `<@${pingId}>` : '',
+            allowed_mentions: { parse: [], users: pingId ? [pingId] : [] },
+            attachments: [{ id: 0, filename: 'zgloszenie.png', description: `${card.status}: ${nick}`.slice(0, 1024) }]
+        }));
+        message.append('files[0]', image, 'zgloszenie.png');
+
+        try {
+            // Edycja wiadomości nie powiadamia, dlatego zawsze wysyłamy nową, a poprzednią potem usuwamy.
+            // ID nowej zapisujemy w Firebase, żeby przy następnej zmianie wiedzieć, którą usunąć.
+            const res = await fetch(`${webhookUrl}?wait=true`, { method: 'POST', body: message });
             if (!res.ok) {
                 console.warn('Discord odrzucił powiadomienie o zgłoszeniu:', res.status, await res.text().catch(() => ''));
-                return;
+                return; // stara wiadomość zostaje
             }
             const msg = await res.json().catch(() => null);
+            if (msg && msg.id && existingMessageId && existingMessageId !== msg.id) {
+                try {
+                    const del = await fetch(`${webhookUrl}/messages/${existingMessageId}`, { method: 'DELETE' });
+                    if (!del.ok) console.warn('Discord: nie udało się usunąć starej wiadomości', del.status);
+                } catch (err) { console.warn('Discord: nie udało się usunąć starej wiadomości', err); }
+            }
             if (msg && msg.id && driverId) {
                 await dbFetch(`${firebaseBaseUrl}drivers/${driverId}/discordMessageId.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg.id) });
                 const local = globalDriversList.find(x => x.id === driverId);
