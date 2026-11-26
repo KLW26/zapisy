@@ -13,7 +13,7 @@
             --dark-bg: #0a0a0f;
             --card-bg: rgba(20, 20, 28, 0.65);
             --text-light: #f0f0f5;
-            --text-muted: #9a9aan;
+            --text-muted: #9a9aab;
             --admin-blue: #0063e5;
             --glass-border: rgba(255, 255, 255, 0.08);
             --success-green: #4ade80;
@@ -366,6 +366,11 @@
             font-size: 1rem;
             transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
         }
+
+        input[type="email"], input[type="password"] { width: 100%; padding: 16px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 12px; color: var(--text-light); font: 1rem 'Inter', sans-serif; }
+        #migrationBox[hidden] { display: none; }
+        body.klw-setup [data-block="tracker"] { display: none !important; }
+        @media (max-width: 600px) { .lg-nav[hidden] + #publicArea { padding-top: 34px; } } /* tytuł nie wchodzi pod przyciski języka i motywu */
 
         input[type="date"] {
             color-scheme: var(--color-scheme);
@@ -1461,6 +1466,64 @@
             .countdown-box { min-width: 80px; padding: 15px 10px; }
             .countdown-value { font-size: 1.9rem; }
         }
+        /* ===== Moduł ligowy ===== */
+        .lg-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 26px 0 30px; position: relative; z-index: 1; }
+        .lg-nav[hidden], .lg-view[hidden], .lg-rules-link[hidden] { display: none; }
+        body.page-edit-mode .lg-nav, body.page-edit-mode .lg-rules-link { display: none; }
+        .lg-tab, .lg-chip { background: var(--tracker-bg); border: 1px solid var(--glass-border); color: var(--text-light); padding: 9px 15px; border-radius: 20px; font-family: 'Orbitron', sans-serif; font-size: 0.7rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
+        .lg-tab.is-active { background: var(--f1-red); border-color: var(--f1-red); color: #fff; }
+        .lg-chip.is-active { border-color: var(--f1-red); box-shadow: 0 0 0 2px var(--f1-red-glow); }
+        .lg-tab:focus-visible, .lg-chip:focus-visible, .lg-rules-link:focus-visible, .lg-tool summary:focus-visible { outline: 2px solid #5bb0ff; outline-offset: 2px; }
+        .lg-title { font-family: 'Orbitron', sans-serif; text-transform: uppercase; letter-spacing: var(--letter-spacing-title); text-align: center; margin-bottom: 20px; }
+        .lg-chips { display: flex; justify-content: center; gap: 8px; margin-bottom: 22px; }
+        .lg-sub { font-family: 'Orbitron', sans-serif; font-size: 0.85rem; letter-spacing: 1px; text-transform: uppercase; margin: 24px 0 10px; }
+        .lg-table th, .lg-table td { padding: 10px 12px; }
+        .lg-empty { text-align: center; color: var(--text-muted); padding: 30px 0; }
+        .lg-note { color: var(--text-muted); font-size: 0.82rem; margin: 8px 0; }
+        .lg-badge { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 8px; border: 1px solid rgba(251, 146, 60, 0.5); color: #fb923c; font-size: 0.7rem; font-weight: 700; }
+        .lg-pen { display: block; color: #fb923c; font-size: 0.72rem; }
+        .lg-next { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 20px; margin-bottom: 20px; border-radius: 14px; border: 1px solid rgba(225, 6, 0, 0.4); background: rgba(225, 6, 0, 0.08); }
+        .lg-next strong { font-family: 'Orbitron', sans-serif; font-size: 1.4rem; }
+        .lg-next-label { color: var(--f1-red); font-size: 0.72rem; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+        .lg-btn { display: inline-block; margin-top: 14px; text-decoration: none; }
+        .lg-details { margin-bottom: 10px; border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px 16px; }
+        .lg-details summary { cursor: pointer; font-weight: 700; }
+        .lg-details[open] summary { margin-bottom: 12px; }
+        .lg-rules { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--tracker-bg); border: 1px solid var(--glass-border); border-radius: 12px; padding: 22px; }
+        .lg-rules a { color: #5bb0ff; }
+        [data-theme="light"] .lg-rules a { color: var(--admin-blue); }
+        #registrationForm .checkbox-group { flex-wrap: wrap; }
+        #registrationForm #rulesAccept + label { flex: 1; min-width: 0; }
+        .lg-rules-link { flex-basis: 100%; text-align: left; padding-left: 37px; background: none; border: none; color: #5bb0ff; font: 600 0.88rem 'Inter', sans-serif; cursor: pointer; text-decoration: underline; }
+        [data-theme="light"] .lg-rules-link { color: var(--admin-blue); }
+
+        /* Narzędzia admina */
+        .lg-tool > summary { cursor: pointer; font-family: 'Orbitron', sans-serif; color: #5bb0ff; font-size: 0.9rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+        [data-theme="light"] .lg-tool > summary { color: var(--admin-blue); }
+        .lg-tool[open] > summary { margin-bottom: 16px; }
+        .lg-tool h4 { font-size: 0.9rem; margin: 6px 0 10px; }
+        .lg-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 22px; }
+        .lg-col { min-width: 0; }
+        .lg-list { list-style: none; }
+        .lg-list li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--glass-border); font-size: 0.9rem; }
+        .lg-list li > span:first-child { overflow-wrap: anywhere; min-width: 0; }
+        .lg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+        .lg-list .lg-actions { margin-top: 0; }
+        select.lg-mini-select { width: auto; max-width: 100%; padding: 7px 10px; font-size: 0.82rem; border-radius: 8px; }
+        .lg-tool input[type="number"].lg-num { width: 78px; padding: 7px 8px; font-size: 0.9rem; border-radius: 8px; }
+        .lg-tool input[type="url"], .lg-tool textarea { width: 100%; padding: 12px 14px; background: var(--input-bg); border: 1px solid var(--input-border); border-radius: 10px; color: var(--text-light); font: 0.92rem 'Inter', sans-serif; }
+        .lg-tool textarea { resize: vertical; }
+        .lg-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 0 16px; }
+        .lg-tool .form-group { margin-bottom: 14px; }
+        .lg-tool .split-toggle-label { text-transform: none; letter-spacing: normal; font-family: 'Inter', sans-serif; margin-bottom: 12px; }
+        #lgResultsEditor { margin-top: 20px; }
+        @media (max-width: 600px) {
+            .lg-nav { margin-top: 38px; gap: 6px; }
+            .lg-tab { padding: 8px 11px; font-size: 0.64rem; }
+            .lg-view .lg-table { font-size: 0.8rem; }
+            .lg-view .lg-table th, .lg-view .lg-table td { padding: 8px 5px; letter-spacing: 0; }
+            .lg-view .lg-details { padding: 10px 6px; }
+        }
     </style>
 </head>
 <body class="page-loading">
@@ -1474,6 +1537,8 @@
             <span id="themeToggleIcon">🌙</span> <span id="themeToggleText">Ciemny</span>
         </button>
     </div>
+
+    <nav class="lg-nav" id="lgNav" aria-label="Menu ligi" hidden></nav>
 
     <div id="publicArea" data-zone="page">
     <header data-block="header" data-block-name="Nagłówek">
@@ -1510,6 +1575,23 @@
         <div id="successAlert" class="success-message"></div>
         <div id="errorAlert" class="error-message"></div>
         <div id="infoAlert" class="info-message"></div>
+        <div class="info-message" id="setupNotice" data-i18n="setupInfo" style="display:none;">🛠️ Zapisy są chwilowo niedostępne — trwa konfiguracja. Zajrzyj za chwilę.</div>
+        <div class="locked-overlay" id="lockedOverlay" role="status">
+            <div class="locked-icon">🔒</div>
+            <div class="locked-title" data-i18n="lockedTitle">Zapisy są jeszcze zamknięte</div>
+            <div class="locked-subtitle" id="lockedSubtitle"></div>
+            <div class="countdown-grid">
+                <div class="countdown-box"><div class="countdown-value" id="cdDays">00</div><div class="countdown-label" data-i18n="cdDays">Dni</div></div>
+                <div class="countdown-box"><div class="countdown-value" id="cdHours">00</div><div class="countdown-label" data-i18n="cdHours">Godziny</div></div>
+                <div class="countdown-box"><div class="countdown-value" id="cdMinutes">00</div><div class="countdown-label" data-i18n="cdMinutes">Minuty</div></div>
+                <div class="countdown-box"><div class="countdown-value" id="cdSeconds">00</div><div class="countdown-label" data-i18n="cdSeconds">Sekundy</div></div>
+            </div>
+        </div>
+        <div class="locked-overlay" id="closedOverlay" role="status">
+            <div class="locked-icon">🏁</div>
+            <div class="locked-title" data-i18n="closedTitle">Zapisy zostały zamknięte</div>
+            <div class="locked-subtitle" id="closedSubtitle" style="margin-bottom:0;"></div>
+        </div>
         <div class="error-message" id="allClosedNotice" data-i18n="allClosedInfo" style="display:none;">🔒 Zapisy są obecnie zamknięte. Ani Split 1, ani Split 2 (skład główny i rezerwa) nie są teraz dostępne.</div>
     </div>
 
@@ -1547,11 +1629,11 @@
 
         <div class="form-group half" data-block="firstname" data-block-name="Imię">
             <label for="firstname" data-i18n="lblFirstname" data-part="firstnameLabel" data-part-name="Napis">Imię</label>
-            <input type="text" id="firstname" data-ph-key="phFirstname" placeholder="np. Jan" required minlength="2">
+            <input type="text" id="firstname" maxlength="60" data-ph-key="phFirstname" placeholder="np. Jan" required minlength="2">
         </div>
         <div class="form-group half" data-block="lastname" data-block-name="Nazwisko">
             <label for="lastname" data-i18n="lblLastname" data-part="lastnameLabel" data-part-name="Napis">Nazwisko</label>
-            <input type="text" id="lastname" data-ph-key="phLastname" placeholder="np. Kowalski" required minlength="2">
+            <input type="text" id="lastname" maxlength="60" data-ph-key="phLastname" placeholder="np. Kowalski" required minlength="2">
         </div>
 
         <div class="form-group" data-block="birthdate" data-block-name="Data urodzenia">
@@ -1561,11 +1643,11 @@
 
         <div class="form-group half" data-block="gamertag" data-block-name="Gamertag">
             <label for="gamertag" data-i18n="lblGamertag" data-part="gamertagLabel" data-part-name="Napis">Nick / Gamertag (w grze)</label>
-            <input type="text" id="gamertag" data-ph-key="phGamertag" placeholder="np. DriverX_F1" required>
+            <input type="text" id="gamertag" maxlength="64" data-ph-key="phGamertag" placeholder="np. DriverX_F1" required>
         </div>
         <div class="form-group half" data-block="discord" data-block-name="Discord ID">
             <label for="discordTag" data-i18n="lblDiscord" data-part="discordLabel" data-part-name="Napis">Discord ID</label>
-            <input type="text" id="discordTag" data-ph-key="phDiscord" placeholder="Skopiuj numeryczne ID (np. 511295...)" required pattern="[0-9]+" title="Tylko cyfry z Twojego Discord ID">
+            <input type="text" id="discordTag" maxlength="20" data-ph-key="phDiscord" placeholder="Skopiuj numeryczne ID (np. 511295...)" required pattern="[0-9]+" title="Tylko cyfry z Twojego Discord ID">
         </div>
 
         <div class="form-group" id="platformContainer" data-block="platform" data-block-name="Platforma">
@@ -1602,6 +1684,7 @@
         <div class="checkbox-group" data-block="rules" data-block-name="Regulamin">
             <input type="checkbox" id="rulesAccept" required>
             <label for="rulesAccept" data-i18n="lblRules" data-part="rulesText" data-part-name="Tekst zgody">Akceptuję regulamin ligi i zobowiązuję się do czystej jazdy na torze. Rozumiem, że celowe powodowanie kolizji grozi dyskwalifikacją.</label>
+            <button type="button" class="lg-rules-link" id="lgRulesLink" hidden></button>
         </div>
 
         <div class="reserve-interest-group" id="reserveInterestGroup" data-block="reserveInterest" data-block-name="Rezerwa: chęć jazdy w gł. splicie" data-edit-note="widoczne po wybraniu roli Rezerwowy">
@@ -1617,11 +1700,14 @@
     <div class="admin-trigger" onclick="toggleAdminPanel()" data-block="adminTrigger" data-block-name="Link do panelu admina"><span data-i18n="adminTrigger">Zarządzanie Ligą (Tylko Admin)</span></div>
     </div>
 
+    <div id="lgView" class="lg-view" hidden></div>
+
     <div id="adminPanel" class="admin-section">
         <div class="admin-card">
             <div class="admin-controls">
                 <div>
                     <h2>Panel Kontrolny Wyścigu</h2>
+                    <button type="button" class="btn-admin btn-ghost btn-mini" id="logoutBtn">Wyloguj</button>
                 </div>
                 <div class="search-bar" style="display:flex; gap:10px; align-items:center;">
                     <input type="text" id="adminSearch" placeholder="Szukaj kierowcy, roli, platformy..." onkeyup="filterAdminTable()">
@@ -1633,6 +1719,13 @@
                     </select>
                 </div>
             </div>
+
+            <div class="admin-unlock-section" id="migrationBox" style="margin:0 0 20px; border-color:#fb923c;" hidden>
+                <h3>🛠️ Wymagana jednorazowa migracja</h3>
+                <div class="fm-hint" style="margin-bottom:12px;">Przygotuje liczniki miejsc i listę zajętych nicków, przeniesie webhooki do części prywatnej i otworzy formularz. Do tego czasu odwiedzający widzą komunikat o konfiguracji.</div>
+                <button type="button" class="btn-admin" id="migrationBtn">Pobierz kopię i wykonaj migrację</button>
+            </div>
+            <div class="fm-hint" id="syncStatus" role="status" style="color:#fb923c;"></div>
 
             <div class="dashboard-grid">
                 <div class="dash-box">
@@ -1763,7 +1856,7 @@
                     </div>
                     <div class="current-unlock-info" id="whAnnInfo"></div>
                 </div>
-                <div class="fm-hint" style="margin-top:14px;">⚠️ Nie wklejaj adresu webhooka do pliku strony na GitHubie — Discord automatycznie usuwa webhooki znalezione w publicznych repozytoriach. Adres zapisany tutaj trafia do bazy, nie do pliku. Nowy webhook utworzysz na Discordzie: Ustawienia kanału → Integracje → Webhooki → Nowy webhook → Kopiuj URL.</div>
+                <div class="fm-hint" style="margin-top:14px;">Adres trafia do prywatnej części bazy, widocznej tylko dla adminów. Nie wklejaj go do pliku strony. O nowych zgłoszeniach i automatycznym otwarciu zapisów informuje pośrednik (discord-worker.js), który ma własną kopię obu adresów — po zmianie webhooka zaktualizuj ją także tam.</div>
             </div>
 
             <div class="admin-unlock-section">
@@ -1790,6 +1883,71 @@
                     <div class="current-unlock-info" id="currentLockInfo">Aktualnie: <span>brak ustawionej daty zamknięcia — zapisy bez limitu czasowego</span></div>
                 </div>
             </div>
+
+            <!-- ===== Narzędzia ligowe ===== -->
+            <details class="admin-unlock-section lg-tool" open>
+                <summary>💾 Kopie zapasowe i eksport</summary>
+                <div class="lg-actions" style="margin-top:0;">
+                    <button type="button" class="btn-admin" id="lgBackupBtn">⬇ Pobierz kopię (.json)</button>
+                    <button type="button" class="btn-admin btn-ghost" id="lgCsvBtn">📊 Eksport do Excela (.csv)</button>
+                    <button type="button" class="btn-admin btn-ghost" id="lgRestoreBtn">⬆ Przywróć z kopii…</button>
+                    <input type="file" id="lgRestoreFile" accept=".json,application/json" hidden>
+                </div>
+                <label class="split-toggle-label" for="lgRestoreSettings" style="margin-top:12px;"><input type="checkbox" id="lgRestoreSettings"><span>Przy przywracaniu nadpisz też ustawienia zapisów, wygląd strony i dane ligi</span></label>
+                <div class="lg-note">Pliki zawierają dane osobowe kierowców — nie wrzucaj ich na publiczne kanały ani do repozytorium. Webhooków kopia nie zawiera.</div>
+            </details>
+
+            <details class="admin-unlock-section lg-tool">
+                <summary>⭐ Kolejka rezerwy<span id="lgQueueCount"></span></summary>
+                <div class="lg-note">Rezerwowi, którzy chcą jeździć w głównym splicie. Kolejność jak w tabeli powyżej (możesz ją zmieniać przeciąganiem).</div>
+                <div class="lg-cols" id="lgQueue"></div>
+            </details>
+
+            <details class="admin-unlock-section lg-tool">
+                <summary>🔍 Kontrola danych<span id="lgCheckCount"></span></summary>
+                <div id="lgCheck"></div>
+            </details>
+
+            <details class="admin-unlock-section lg-tool">
+                <summary>🏎️ Zespoły i składy</summary>
+                <div class="lg-cols" id="lgTeams"></div>
+            </details>
+
+            <details class="admin-unlock-section lg-tool">
+                <summary>🗓️ Kalendarz i wyniki</summary>
+                <div class="lg-form-grid">
+                    <div class="form-group"><label for="lgRoundSplit">Split</label><select id="lgRoundSplit"><option value="both">Oba splity</option><option value="Split 1">Split 1</option><option value="Split 2">Split 2</option></select></div>
+                    <div class="form-group"><label for="lgRoundTrack">Tor / wyścig</label><input type="text" id="lgRoundTrack" list="lgTracks" maxlength="60" autocomplete="off"></div>
+                    <div class="form-group"><label for="lgRoundDate">Data i godzina (opcjonalnie)</label><input type="datetime-local" id="lgRoundDate"></div>
+                </div>
+                <datalist id="lgTracks">
+                    <option value="Australia (Albert Park)"></option><option value="Chiny (Szanghaj)"></option><option value="Japonia (Suzuka)"></option><option value="Bahrajn (Sakhir)"></option><option value="Arabia Saudyjska (Dżudda)"></option><option value="Miami"></option><option value="Kanada (Montreal)"></option><option value="Monako"></option><option value="Barcelona-Catalunya"></option><option value="Austria (Red Bull Ring)"></option><option value="Wielka Brytania (Silverstone)"></option><option value="Belgia (Spa)"></option><option value="Węgry (Hungaroring)"></option><option value="Holandia (Zandvoort)"></option><option value="Włochy (Monza)"></option><option value="Madryt"></option><option value="Azerbejdżan (Baku)"></option><option value="Singapur"></option><option value="USA (Austin)"></option><option value="Meksyk"></option><option value="Brazylia (Interlagos)"></option><option value="Las Vegas"></option><option value="Katar (Lusail)"></option><option value="Abu Zabi (Yas Marina)"></option><option value="Emilia-Romania (Imola)"></option>
+                </datalist>
+                <label class="split-toggle-label" for="lgRoundSprint"><input type="checkbox" id="lgRoundSprint"><span>To sprint (osobna punktacja)</span></label>
+                <div class="lg-actions" style="margin-top:0;">
+                    <button type="button" class="btn-admin" id="lgRoundSave">➕ Dodaj wyścig</button>
+                    <button type="button" class="btn-admin btn-ghost" id="lgRoundCancel" hidden>Anuluj edycję</button>
+                </div>
+                <div id="lgRoundList" style="margin-top:16px;"></div>
+                <div id="lgResultsEditor"></div>
+            </details>
+
+            <details class="admin-unlock-section lg-tool">
+                <summary>⚙️ Ustawienia ligi, regulamin i lista startowa</summary>
+                <label class="split-toggle-label" for="lgShowLineup"><input type="checkbox" id="lgShowLineup"><span>Pokaż publiczną listę startową (gamertag, zespół, platforma, kontroler — bez nazwisk*, Discord ID i dat urodzenia)</span></label>
+                <div class="lg-note" style="margin-bottom:14px;">* Gdy ktoś nie ma gamertagu, widać imię i pierwszą literę nazwiska. Włącz tylko, jeśli kierowcy wiedzą, że lista będzie publiczna.</div>
+                <div class="lg-form-grid">
+                    <div class="form-group"><label for="lgPoints">Punkty za wyścig (od 1. miejsca)</label><input type="text" id="lgPoints"></div>
+                    <div class="form-group"><label for="lgSprintPoints">Punkty za sprint</label><input type="text" id="lgSprintPoints"></div>
+                    <div class="form-group"><label for="lgFlBonus">Bonus za najszybsze okrążenie</label><input type="number" id="lgFlBonus" min="0" max="10"></div>
+                </div>
+                <div class="lg-note" style="margin-bottom:14px;">Zmiana punktacji przelicza także rozegrane wyścigi. Bonus (0 = wyłączony) dostaje kierowca, który ukończył wyścig, niezależnie od pozycji.</div>
+                <div class="form-group"><label for="lgTeamList">Zespoły (każdy w osobnej linii)</label><textarea id="lgTeamList" rows="6"></textarea></div>
+                <div class="form-group"><label for="lgRulesPl">Regulamin (PL)</label><textarea id="lgRulesPl" rows="8" maxlength="30000" placeholder="Wklej tutaj regulamin ligi. Pod zgodą w formularzu pojawi się link „Przeczytaj regulamin”."></textarea></div>
+                <div class="form-group"><label for="lgRulesEn">Regulamin (EN) — opcjonalnie</label><textarea id="lgRulesEn" rows="4" maxlength="30000"></textarea></div>
+                <div class="form-group"><label for="lgRulesUrl">Link do pełnego regulaminu — opcjonalnie</label><input type="url" id="lgRulesUrl" placeholder="https://…"></div>
+                <button type="button" class="btn-admin" id="lgConfigSave">💾 Zapisz ustawienia ligi</button>
+            </details>
         </div>
     </div>
 </div>
@@ -1899,6 +2057,18 @@
                 <button type="button" class="btn-submit" style="flex:1;" onclick="saveDriverEdit()">Zapisz zmiany</button>
             </div>
         </div>
+</div>
+
+<div id="loginOverlay" class="edit-modal-overlay" style="z-index:1800;">
+    <form class="edit-modal-box" id="loginForm" style="max-width:420px;">
+        <h2>🔐 Logowanie admina</h2>
+        <div class="form-group"><label for="loginPassword">Hasło</label><input type="password" id="loginPassword" autocomplete="current-password" required></div>
+        <div id="loginError" role="alert" style="color:#ff8a8a; font-size:0.85rem; overflow-wrap:anywhere;"></div>
+        <div class="edit-modal-actions" style="margin-top:14px;">
+            <button type="button" class="btn-cancel-edit" id="loginCancel">Anuluj</button>
+            <button type="submit" class="btn-submit" id="loginSubmit" style="flex:1; margin-top:0;">Zaloguj</button>
+        </div>
+    </form>
 </div>
 
 <!-- ===== Edytor strony (widoczny tylko w trybie edycji) ===== -->
@@ -2036,16 +2206,28 @@
 </div>
 
 <script>
-    // Adresy webhooków ustawiasz w panelu admina (🔔 Powiadomienia Discord) — trzymane są w bazie, nie w tym pliku.
-    // Discord automatycznie usuwa webhooki, których adres znajdzie w publicznym repozytorium na GitHubie,
-    // dlatego poniższe adresy są tylko zapasem, używanym dopóki w panelu nic nie zapisano.
-    let webhookUrl = "https://discord.com/api/webhooks/1540403339328487585/83HdiHFlKGqnVVMNw0bcsukU8MJ_k_ABjF0cWSNl9xJ8ZZh-uoCcA4isxEFZWAA8kptD";
-    let countdownWebhookUrl = "https://discord.com/api/webhooks/1512476781502791780/3UgyLFL65LlUTKhPBIbFqYzHuwtlfG1FEKKpTqowpVtI7mA9F6qf1dyYKLd0v3PQ2MTR";
+    // ===== KONFIGURACJA — uzupełnij według INSTRUKCJA.md =====
+    // Klucz API Firebase nie jest tajny: dostęp do danych ograniczają reguły bazy i konta adminów.
+    const FIREBASE_API_KEY = "AIzaSySyWi0ztxmKFKKf-kAR8O73ZpUzSwcpmQ";
+    // Techniczny login konta admina w Firebase (nie musi to być prawdziwa skrzynka).
+    // Panel pyta tylko o hasło. Ten adres musi być taki sam jak w Firebase Authentication.
+    const ADMIN_LOGIN = "admin@liga-f1.example.com";
+    // Adres pośrednika Discord (discord-worker.js). Pusty = brak powiadomień o nowych zgłoszeniach.
+    const DISCORD_WORKER_URL = "";
     const firebaseBaseUrl = "https://zapisy-4af51-default-rtdb.europe-west1.firebasedatabase.app/";
-    const ADMIN_PASSWORD = "admin123";
+    // Webhooki są w prywatnej części bazy i wczytują się dopiero po zalogowaniu admina.
+    let webhookUrl = "";
+    let countdownWebhookUrl = "";
+
+    let adminSession = null;
+    let driversAreFull = false;   // true = mamy pełną listę (admin)
+    let publicCounts = { "Split 1": 0, "Split 2": 0 };
+    let publicEntries = [];
+    let schemaState = 'unknown';  // 'ready' | 'missing' (przed migracją) | 'unknown'
 
     let globalDriversList = [];
     let countdownInterval = null;
+    let lockTimer = null;
     let currentLang = 'pl';
 
 
@@ -2055,6 +2237,13 @@
             headerSubtitle: "Oficjalne zapisy do nowego sezonu ligowego F1 2026/27",
             trackerLabel: "Fotele w składzie głównym",
             lockedTitle: "Zapisy są jeszcze zamknięte",
+            closedTitle: "Zapisy zostały zamknięte",
+            errDiscordFormat: "❌ Discord ID ma od 17 do 20 cyfr. To nie jest nazwa użytkownika — włącz tryb dewelopera na Discordzie, kliknij prawym przyciskiem swój profil i wybierz „Kopiuj ID użytkownika”.",
+            btnChecking: "SPRAWDZAM WOLNE MIEJSCA...",
+            themeDark: "Ciemny",
+            themeLight: "Jasny",
+            setupInfo: "🛠️ Zapisy są chwilowo niedostępne — trwa konfiguracja. Zajrzyj za chwilę.",
+            errRejected: "❌ Zgłoszenie nie zostało przyjęte. Odśwież stronę i spróbuj ponownie. Jeśli to się powtarza, napisz do admina ligi.",
             cdDays: "Dni",
             cdHours: "Godziny",
             cdMinutes: "Minuty",
@@ -2134,6 +2323,13 @@
             headerSubtitle: "Official registration for the new F1 2026/27 league season",
             trackerLabel: "Grid slots in main lineup",
             lockedTitle: "Registration is not open yet",
+            closedTitle: "Registration is closed",
+            errDiscordFormat: "❌ A Discord ID has 17 to 20 digits. It is not your username — enable Developer Mode in Discord, right-click your profile and choose “Copy User ID”.",
+            btnChecking: "CHECKING FREE SLOTS...",
+            themeDark: "Dark",
+            themeLight: "Light",
+            setupInfo: "🛠️ Registration is temporarily unavailable while we set things up. Please check back soon.",
+            errRejected: "❌ Your application was not accepted. Refresh the page and try again. If it keeps happening, contact a league admin.",
             cdDays: "Days",
             cdHours: "Hours",
             cdMinutes: "Minutes",
@@ -2239,7 +2435,13 @@
             if (val != null) el.placeholder = val;
         });
 
+        updateThemeLabel();
         refreshCustomLanguage(); // własne rubryki i dodane opcje list
+    }
+
+    function updateThemeLabel() {
+        const el = document.getElementById('themeToggleText');
+        if (el) el.textContent = langData[currentLang][document.documentElement.getAttribute('data-theme') === 'light' ? 'themeLight' : 'themeDark'];
     }
 
     function initTheme() {
@@ -2261,29 +2463,25 @@
                     document.documentElement.removeAttribute('data-theme');
                     localStorage.setItem('theme', 'dark');
                     if (themeToggleIcon) themeToggleIcon.textContent = '🌙';
-                    if (themeToggleText) themeToggleText.textContent = 'Ciemny';
+                    updateThemeLabel();
                 } else {
                     document.documentElement.setAttribute('data-theme', 'light');
                     localStorage.setItem('theme', 'light');
                     if (themeToggleIcon) themeToggleIcon.textContent = '☀️';
-                    if (themeToggleText) themeToggleText.textContent = 'Jasny';
+                    updateThemeLabel();
                 }
             });
         }
     }
 
     async function fetchUnlockDate() {
-        try {
-            const res = await fetch(`${firebaseBaseUrl}settings/unlockDate.json`);
-            return await res.json();
-        } catch { return null; }
+        const v = await fetchSettingValue('unlockDate');
+        return typeof v === 'string' && !isNaN(new Date(v)) ? v : null;
     }
 
     async function fetchLockDate() {
-        try {
-            const res = await fetch(`${firebaseBaseUrl}settings/lockDate.json`);
-            return await res.json();
-        } catch { return null; }
+        const v = await fetchSettingValue('lockDate');
+        return typeof v === 'string' && !isNaN(new Date(v)) ? v : null;
     }
 
     async function checkRegistrationLock() {
@@ -2298,6 +2496,11 @@
         updateAdminLockInfo(lockDateStr);
 
         const now = Date.now();
+        clearTimeout(lockTimer);
+        if (lockDateStr) {
+            const untilLock = new Date(lockDateStr).getTime() - now;
+            if (untilLock > 0) lockTimer = setTimeout(checkRegistrationLock, Math.min(untilLock + 250, 2147483000));
+        }
 
         // 1. Check if registration period has ended
         if (lockDateStr) {
@@ -2339,7 +2542,6 @@
             form.style.display = '';
             submitBtn.disabled = false;
             clearInterval(countdownInterval);
-            triggerAutomaticOpenNotification();
             updateFormBlockedState();
             return;
         } else {
@@ -2361,7 +2563,7 @@
                     dateRegistrationClosed = false;
                     overlay.classList.remove('visible');
                     form.style.display = '';
-                    triggerAutomaticOpenNotification();
+                    submitBtn.disabled = false;
                     updateFormBlockedState();
                     return;
                 }
@@ -2374,24 +2576,6 @@
                 document.getElementById('cdMinutes').textContent = String(m).padStart(2, '0');
                 document.getElementById('cdSeconds').textContent = String(s).padStart(2, '0');
             }, 1000);
-        }
-    }
-
-    async function triggerAutomaticOpenNotification() {
-        try {
-            const res = await fetch(`${firebaseBaseUrl}settings/openNotificationSent.json`);
-            const sent = await res.json();
-            
-            if (sent === false) {
-                await fetch(`${firebaseBaseUrl}settings/openNotificationSent.json`, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(true)
-                });
-                sendDiscordOpenNotification();
-            }
-        } catch (e) {
-            console.warn("Błąd sprawdzania statusu automatycznego powiadomienia:", e);
         }
     }
 
@@ -2421,16 +2605,7 @@
 
         const isoDate = new Date(val).toISOString();
         try {
-            await fetch(`${firebaseBaseUrl}settings/unlockDate.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(isoDate)
-            });
-            await fetch(`${firebaseBaseUrl}settings/openNotificationSent.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(false)
-            });
+            await dbWrite('PATCH', 'settings', { unlockDate: isoDate, unlockAt: Date.parse(isoDate) });
             alert(`✅ Ustawiono datę otwarcia zapisów: ${new Date(val).toLocaleString('pl-PL')}`);
             sendDiscordCountdownNotification(val);
             checkRegistrationLock();
@@ -2440,6 +2615,7 @@
     }
 
     function sendDiscordCloseNotification(dateString) {
+        if (!countdownWebhookUrl) return;
         const unixSeconds = Math.floor(new Date(dateString).getTime() / 1000);
         const discordPayload = {
             content: "@everyone 🔴 **ZAPISY DO LIGI F1 ZOSTANĄ ZAMKNIĘTE!**",
@@ -2455,14 +2631,9 @@
     }
 
     async function clearUnlockDate() {
-        if (!confirm("Czy na pewno usunąć blokadę? Zapisy będą natychmiast otwarte.")) return;
+        if (!confirm("Czy na pewno usunąć blokadę? Zapisy będą natychmiast otwarte, a na Discorda pójdzie ogłoszenie z @everyone.")) return;
         try {
-            await fetch(`${firebaseBaseUrl}settings/unlockDate.json`, { method: 'DELETE' });
-            await fetch(`${firebaseBaseUrl}settings/openNotificationSent.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(true)
-            });
+            await dbWrite('PATCH', 'settings', { unlockDate: null, unlockAt: null });
             alert("✅ Blokada usunięta. Zapisy są teraz otwarte.");
             sendDiscordOpenNotification();
             checkRegistrationLock();
@@ -2502,11 +2673,7 @@
 
         const isoDate = new Date(val).toISOString();
         try {
-            await fetch(`${firebaseBaseUrl}settings/lockDate.json`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(isoDate)
-            });
+            await dbWrite('PATCH', 'settings', { lockDate: isoDate, lockAt: Date.parse(isoDate) });
             alert(`✅ Ustawiono datę zamknięcia zapisów: ${new Date(val).toLocaleString('pl-PL')}`);
             sendDiscordCloseNotification(val);
             checkRegistrationLock();
@@ -2518,7 +2685,7 @@
     async function clearLockDate() {
         if (!confirm("Czy na pewno usunąć datę zamknięcia? Zapisy będą otwarte bezterminowo.")) return;
         try {
-            await fetch(`${firebaseBaseUrl}settings/lockDate.json`, { method: 'DELETE' });
+            await dbWrite('PATCH', 'settings', { lockDate: null, lockAt: null });
             alert("✅ Data zamknięcia usunięta. Zapisy są teraz otwarte bezterminowo.");
             checkRegistrationLock();
         } catch {
@@ -2527,6 +2694,7 @@
     }
 
     function sendDiscordCountdownNotification(dateString) {
+        if (!countdownWebhookUrl) return;
         const unixSeconds = Math.floor(new Date(dateString).getTime() / 1000);
         const discordPayload = {
             content: "@everyone ⏳ **ZAPISY DO LIGI F1 ZOSTAŁY ZAPLANOWANE!**",
@@ -2542,6 +2710,7 @@
     }
 
     function sendDiscordOpenNotification() {
+        if (!countdownWebhookUrl) return;
         const discordPayload = {
             content: "@everyone 🟢 **ZAPISY ZOSTAŁY WŁAŚNIE OTWARTE!**",
             embeds: [{
@@ -2683,11 +2852,14 @@
             if (inp) inp.value = w.get();
             setWebhookInfo(kind, webhooksFromDb[kind]
                 ? 'Aktualnie: <span>adres zapisany w bazie</span>'
-                : 'Aktualnie: <span>adres z pliku strony (zapasowy) — jeśli powiadomienia nie przychodzą, wklej nowy webhook i kliknij „Zapisz”</span>');
+                : 'Aktualnie: <span style="color:#fb923c;">brak adresu — wklej webhook i kliknij „Zapisz”</span>');
         });
     }
     async function loadWebhooks() {
-        const v = await fetchSettingValue('discordWebhooks');
+        await sessionReady();
+        if (!isAdmin()) return;
+        let v = null;
+        try { v = await fetchStrict('private/discordWebhooks'); } catch (err) { console.warn(err); }
         webhooksFromDb = {};
         if (v && typeof v === 'object') {
             Object.entries(WEBHOOKS).forEach(([kind, w]) => {
@@ -2701,7 +2873,7 @@
         const url = document.getElementById(w.input).value.trim();
         if (!WEBHOOK_RE.test(url)) { alert('To nie wygląda na adres webhooka Discorda.\nPowinien wyglądać tak: https://discord.com/api/webhooks/123456789/abcDEF…'); return; }
         try {
-            const res = await fetch(`${firebaseBaseUrl}settings/discordWebhooks/${kind}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(url) });
+            const res = await dbFetch(`${firebaseBaseUrl}private/discordWebhooks/${kind}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(url) });
             if (!res.ok) throw new Error();
             w.set(url);
             webhooksFromDb[kind] = true;
@@ -2716,6 +2888,7 @@
         const w = WEBHOOKS[kind];
         const typed = document.getElementById(w.input).value.trim();
         const url = WEBHOOK_RE.test(typed) ? typed : w.get();
+        if (!url) { setWebhookInfo(kind, 'Najpierw wklej adres webhooka.'); return; }
         setWebhookInfo(kind, 'Wysyłanie wiadomości testowej…');
         try {
             const res = await fetch(`${url}?wait=true`, {
@@ -2753,7 +2926,7 @@
         const inp = document.getElementById(`${split === "Split 1" ? 'split1' : 'split2'}SeatsInput`);
         if (!(n >= 0 && n <= 99)) { alert('Podaj liczbę miejsc od 0 do 99 (0 = bez limitu).'); if (inp) inp.value = seatsFor(split); return; }
         try {
-            const res = await fetch(`${firebaseBaseUrl}settings/${split === "Split 1" ? 'split1Seats' : 'split2Seats'}.json`, {
+            const res = await dbFetch(`${firebaseBaseUrl}settings/${split === "Split 1" ? 'split1Seats' : 'split2Seats'}.json`, {
                 method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(n)
             });
             if (!res.ok) throw new Error();
@@ -2769,7 +2942,7 @@
 
     async function fetchSettingValue(key) {
         try {
-            const res = await fetch(`${firebaseBaseUrl}settings/${key}.json`);
+            const res = await dbFetch(`${firebaseBaseUrl}settings/${key}.json`);
             if (!res.ok) return null;
             return await res.json();
         } catch { return null; }
@@ -2783,6 +2956,10 @@
             fetchSettingValue(SECTIONS.split2Reserve.key),
             fetchSettingValue('reserveEnabled') // dawna wspólna rezerwa — tylko do przejścia na nowe ustawienia
         ]);
+        return sectionsFromValues(s1Main, s1Res, s2Main, s2Res, legacyReserve);
+    }
+
+    function sectionsFromValues(s1Main, s1Res, s2Main, s2Res, legacyReserve) {
         const bool = (v, def) => (v === null || v === undefined) ? def : v === true;
         const split1Main = bool(s1Main, false);
         const split2Main = bool(s2Main, true);
@@ -2973,6 +3150,11 @@
     // i blokuje przycisk, gdy wybrana rola w wybranym splicie jest niedostępna.
     // Nie nadpisuje blokady z harmonogramu (data otwarcia/zamknięcia) — ta ma priorytet (checkRegistrationLock).
     function updateFormBlockedState() {
+        const setupNotice = document.getElementById('setupNotice');
+        const notReady = schemaState === 'missing' && !pageEditMode;
+        if (setupNotice) setupNotice.style.display = notReady ? 'block' : 'none';
+        document.body.classList.toggle('klw-setup', notReady); // bez liczników paski pokazywałyby zmyślone wolne miejsca
+        if (notReady) { document.getElementById('registrationForm').style.display = 'none'; return; }
         if (dateRegistrationClosed) return;
 
         const form = document.getElementById('registrationForm');
@@ -2988,7 +3170,7 @@
     // Zapis kilku przełączników naraz, np. { split1Main: true, split1Reserve: true }.
     async function saveSectionSettings(patch) {
         const results = await Promise.all(Object.entries(patch).map(([name, value]) =>
-            fetch(`${firebaseBaseUrl}settings/${SECTIONS[name].key}.json`, {
+            dbFetch(`${firebaseBaseUrl}settings/${SECTIONS[name].key}.json`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(value)
@@ -3053,29 +3235,44 @@
         openAdminFromHash();
     });
 
+    function setDriversFromData(data) {
+        globalDriversList = [];
+        if (data && typeof data === 'object') {
+            globalDriversList = Object.keys(data)
+                .filter(key => data[key] && typeof data[key] === 'object' && typeof data[key].gamertag === 'string')
+                .map(key => ({ id: key, ...data[key] }));
+            sortDriversByOrder(globalDriversList);
+        }
+    }
+
     async function fetchDriversFromFirebase() {
+        await sessionReady();
         try {
-            const res = await fetch(`${firebaseBaseUrl}drivers.json`);
-            const data = await res.json();
-            globalDriversList = [];
-            if (data && typeof data === 'object') {
-                globalDriversList = Object.keys(data)
-                    .filter(key => data[key] && typeof data[key] === 'object' && typeof data[key].gamertag === 'string')
-                    .map(key => ({ id: key, ...data[key] }));
-                sortDriversByOrder(globalDriversList);
+            if (isAdmin()) {
+                const [data, messageIds] = await Promise.all([fetchStrict('drivers'), fetchStrict('messageIds')]);
+                setDriversFromData(data);
+                globalDriversList.forEach(d => { if (!d.discordMessageId && messageIds && messageIds[d.id]) d.discordMessageId = messageIds[d.id]; });
+                driversAreFull = true;
+            } else {
+                driversAreFull = false;
+                setDriversFromData(null);
+                await loadPublicData();
             }
             updateGridSlotsTracker();
             filterAdminTable();
             calculateDashboardStats();
         } catch (err) {
             console.error(err);
+            driversAreFull = false;
             globalDriversList = [];
             updateGridSlotsTracker();
         }
     }
 
     function getSplitStats(split) {
-        const mainCount = globalDriversList.filter(d => d.driverStatus === "Główny" && d.split === split).length;
+        const mainCount = driversAreFull
+            ? globalDriversList.filter(d => d.driverStatus === "Główny" && d.split === split).length
+            : publicCounts[split] || 0;
         const max = seatsFor(split);
         if (max === 0) return { mainCount, freeSlots: Infinity, percentage: 0, max, unlimited: true }; // bez limitu
         const freeSlots = Math.max(max - mainCount, 0);
@@ -3119,6 +3316,29 @@
         refreshFormAvailability();
     }
 
+    // Odczyt, który przy błędzie przerywa (zamiast po cichu przyjmować ustawienia domyślne).
+    async function fetchStrict(path) {
+        const res = await dbFetch(`${firebaseBaseUrl}${path}.json`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`Odczyt ${path}: HTTP ${res.status}`);
+        return res.json();
+    }
+
+    // Pobiera aktualny stan tuż przed zapisem. Zwraca false, gdy harmonogram nie pozwala teraz na zapisy.
+    async function refreshBeforeSubmit() {
+        const sectionKeys = ['split1Enabled', 'split1ReserveEnabled', 'split2Enabled', 'split2ReserveEnabled', 'reserveEnabled', 'split1Seats', 'split2Seats'];
+        const [counts, schema, unlock, lock, ...values] = await Promise.all(
+            ['public/counts', 'public/schema', 'settings/unlockDate', 'settings/lockDate', ...sectionKeys.map(k => `settings/${k}`)].map(publicGet));
+        const v = Object.fromEntries(sectionKeys.map((k, i) => [k, values[i]]));
+        schemaState = schema === 2 ? 'ready' : 'missing';
+        setPublicCounts(counts);
+        if (isAdmin()) setDriversFromData(await fetchStrict('drivers'));
+        applySplitSeats({ "Split 1": v.split1Seats, "Split 2": v.split2Seats });
+        applySectionSettingsUI(sectionsFromValues(v.split1Enabled, v.split1ReserveEnabled, v.split2Enabled, v.split2ReserveEnabled, v.reserveEnabled));
+        calculateDashboardStats();
+        const now = Date.now();
+        return schemaState === 'ready' && !(unlock && now < new Date(unlock).getTime()) && !(lock && now >= new Date(lock).getTime());
+    }
+
     document.getElementById('registrationForm').addEventListener('submit', async function(e) {
         e.preventDefault();
         if (pageEditMode) return;
@@ -3128,6 +3348,31 @@
         // Każde zgłoszenie (także rezerwowe) jest przypisane do wybranego splitu.
         const driverStatus = document.getElementById('driverRole').value;
         const driverSplit = document.getElementById('driverSplit').value;
+
+        // Rola i split są zapamiętane powyżej — odświeżenie nie może po cichu przenieść zgłoszenia gdzie indziej.
+        if (submitBtn.dataset.saving) return;
+        submitBtn.dataset.saving = '1';
+        submitBtn.disabled = true;
+        submitBtn.innerText = langData[currentLang].btnChecking;
+        errorAlert.style.display = 'none';
+        let scheduleOpen = false, refreshed = true;
+        try { scheduleOpen = await refreshBeforeSubmit(); }
+        catch (err) { console.warn(err); refreshed = false; }
+        delete submitBtn.dataset.saving;
+        submitBtn.innerText = langData[currentLang].btnSubmit;
+        submitBtn.disabled = false;
+        if (!refreshed) {
+            errorAlert.innerText = langData[currentLang].errConnection;
+            errorAlert.style.display = 'block';
+            updateFormBlockedState();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+        if (!scheduleOpen) {
+            checkRegistrationLock();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
 
         const st = splitState(driverSplit);
         if (!(driverStatus === "Rezerwowy" ? st.reserve : st.main)) {
@@ -3153,8 +3398,16 @@
         const firstname = val('firstname', 'firstname');
         const lastname = val('lastname', 'lastname');
         const birthdate = val('birthdate', 'birthdate'); // opcjonalne
-        const gamertag = val('gamertag', 'gamertag');
+        const gamertag = val('gamertag', 'gamertag').replace(/[\u0000-\u001f\u007f]/g, '');
         let discordTag = val('discord', 'discordTag').replace(/[^0-9]/g, '');
+
+        if (discordTag && !/^\d{17,20}$/.test(discordTag)) {
+            errorAlert.innerText = langData[currentLang].errDiscordFormat;
+            errorAlert.style.display = 'block';
+            updateFormBlockedState();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
 
         if (!isValidBirthdate(birthdate)) {
             errorAlert.innerText = langData[currentLang].errBirthdate;
@@ -3177,7 +3430,7 @@
             return;
         }
 
-        if (driverStatus === "Główny" && !isUnlimited(driverSplit) && globalDriversList.filter(d => d.driverStatus === "Główny" && d.split === driverSplit).length >= seatsFor(driverSplit)) {
+        if (driverStatus === "Główny" && getSplitStats(driverSplit).freeSlots <= 0) {
             errorAlert.innerText = fillText(langData[currentLang].infoFull, { split: driverSplit, max: seatsFor(driverSplit) });
             errorAlert.style.display = 'block';
             updateGridSlotsTracker();
@@ -3209,14 +3462,13 @@
             order: Date.now() // nowe zgłoszenie trafia na koniec listy; admin może je potem przesunąć
         };
 
-        fetch(`${firebaseBaseUrl}drivers.json`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(newDriver) })
-        .then(res => { if (!res.ok) throw new Error(); return res.json(); })
+        submitSignup(newDriver)
         .then(async (data) => {
             const rolaLabel = driverStatus === "Główny" ? (currentLang === 'pl' ? 'Główny' : 'Main') : (currentLang === 'pl' ? 'Rezerwowy' : 'Reserve');
             successAlert.innerText = (driverSplit ? langData[currentLang].successReg : langData[currentLang].successRegNoSplit).replace('{rola}', rolaLabel).replace('{split}', driverSplit);
             successAlert.style.display = 'block';
             errorAlert.style.display = 'none';
-            await sendDiscordNotification(data.name, driverStatus, gamertag, discordTag, firstname, lastname, newDriver.platform, newDriver.device, newDriver.asysty, newDriver.reserveWantsMain, false, null, driverSplit, newDriver.birthdate, newDriver.extra);
+            await notifyNewSignup(data.name, newDriver);
             document.getElementById('registrationForm').reset();
             // reset() przywraca domyślny split i rolę — zostajemy w tej samej zakładce i dopasowujemy rolę.
             document.getElementById('driverSplit').value = driverSplit;
@@ -3225,9 +3477,12 @@
             fetchDriversFromFirebase();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         })
-        .catch(() => {
-            errorAlert.innerText = langData[currentLang].errConnection;
+        .catch(err => {
+            console.warn(err);
+            errorAlert.innerText = signupErrorText(err, driverSplit);
             errorAlert.style.display = 'block';
+            fetchDriversFromFirebase();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         })
         .finally(() => {
             delete submitBtn.dataset.saving;
@@ -3244,16 +3499,16 @@
     }
     window.addEventListener('hashchange', openAdminFromHash);
 
-    function toggleAdminPanel() {
+    async function toggleAdminPanel() {
         if (pageEditMode) return;
+        await sessionReady();
         const panel = document.getElementById('adminPanel');
         const container = document.querySelector('.container');
-        if (panel.style.display === 'block') { panel.style.display = 'none'; container.classList.remove('admin-wide'); }
-        else {
-            if (prompt("Autoryzacja administratora ligi. Podaj hasło:") === ADMIN_PASSWORD) {
-                panel.style.display = 'block'; container.classList.add('admin-wide'); filterAdminTable(); calculateDashboardStats(); panel.scrollIntoView({ behavior: 'smooth' });
-            } else { alert("Hasło niepoprawne."); }
-        }
+        if (panel.style.display === 'block') { panel.style.display = 'none'; container.classList.remove('admin-wide'); return; }
+        if (!isAdmin()) { openLogin(); return; }
+        await refreshSchemaState();
+        showAdminPanel();
+        if (schemaState === 'ready') runSync();
     }
 
     function calculateDashboardStats() {
@@ -3311,8 +3566,9 @@
         if (Object.keys(updates).length === 0) return;
         try {
             // Jeden PATCH z wieloma ścieżkami — Firebase zapisuje wszystkie pozycje naraz.
-            const res = await fetch(`${firebaseBaseUrl}drivers.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updates) });
+            const res = await dbFetch(`${firebaseBaseUrl}drivers.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updates) });
             if (!res.ok) throw new Error();
+            scheduleSync();
         } catch {
             alert("❌ Nie udało się zapisać nowej kolejności. Odświeżam listę z bazy.");
             fetchDriversFromFirebase();
@@ -3532,7 +3788,7 @@
         if (patch.driverStatus === "Główny") patch.reserveWantsMain = false;
 
         try {
-            const res = await fetch(`${firebaseBaseUrl}drivers/${id}.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+            const res = await dbFetch(`${firebaseBaseUrl}drivers/${id}.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
             if (!res.ok) throw new Error();
         } catch {
             return fail("❌ Nie udało się zapisać zmiany w bazie danych.");
@@ -3664,7 +3920,14 @@
         return (d.gamertag || '').trim() || `${d.firstname || ''} ${d.lastname || ''}`.trim() || (d.discordTag ? `Discord ${d.discordTag}` : 'kierowca');
     }
 
-    function deleteDriver(id, tag) { if(confirm(`Usunąć kierowcę ${tag}?`)) { fetch(`${firebaseBaseUrl}drivers/${id}.json`, { method: 'DELETE' }).then(() => fetchDriversFromFirebase()); } }
+    async function deleteDriver(id, tag) {
+        if (!confirm(`Usunąć kierowcę ${tag}?`)) return;
+        try {
+            const res = await dbFetch(`${firebaseBaseUrl}drivers/${id}.json`, { method: 'DELETE' });
+            if (!res.ok) throw new Error();
+        } catch { alert('❌ Nie udało się usunąć kierowcy.'); }
+        fetchDriversFromFirebase();
+    }
 
     let editingDriverId = null;
 
@@ -3753,7 +4016,7 @@
         if (existingMessageId) updatedDriver.discordMessageId = existingMessageId;
 
         // PATCH (a nie PUT), żeby nie skasować pól spoza formularza, np. pozycji na liście ("order").
-        fetch(`${firebaseBaseUrl}drivers/${editingDriverId}.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedDriver) })
+        dbFetch(`${firebaseBaseUrl}drivers/${editingDriverId}.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updatedDriver) })
             .then(res => { if (!res.ok) throw new Error(); return res.json(); })
             .then(async () => {
                 await sendDiscordNotification(editingDriverId, driverStatus, gamertag, discordTag, firstname, lastname, platform, device, asysty, updatedDriver.reserveWantsMain, true, existingMessageId, driverSplit, birthdate, updatedDriver.extra);
@@ -3764,6 +4027,7 @@
     }
 
     async function sendDiscordNotification(driverId, driverStatus, gamertag, discordTag, firstname, lastname, platform, device, asysty, reserveWantsMain, isEdit = false, existingMessageId = null, driverSplit = "Split 2", birthdate = "", extra = {}) {
+        if (!webhookUrl) return;
         // Własne rubryki jako dodatkowe pola wiadomości.
         const customFields = allCustomFields().map(f => {
             const shown = formatCustomValue(f, extra ? extra[f.id] : undefined);
@@ -3809,7 +4073,7 @@
             }
             const msg = await res.json().catch(() => null);
             if (msg && msg.id && driverId) {
-                await fetch(`${firebaseBaseUrl}drivers/${driverId}/discordMessageId.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg.id) });
+                await dbFetch(`${firebaseBaseUrl}drivers/${driverId}/discordMessageId.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg.id) });
                 const local = globalDriversList.find(x => x.id === driverId);
                 if (local) local.discordMessageId = msg.id;
             }
@@ -3818,7 +4082,16 @@
         }
     }
 
-    function clearAllDrivers() { if(confirm("Usunąć wszystkich zawodników?")) { fetch(`${firebaseBaseUrl}drivers.json`, { method: 'DELETE' }).then(() => fetchDriversFromFirebase()); } }
+    async function clearAllDrivers() {
+        if (!confirm("Usunąć wszystkich zawodników?\nNajpierw pobierze się kopia zapasowa.")) return;
+        try { await downloadBackup('przed-resetem'); }
+        catch { alert('❌ Nie udało się zrobić kopii zapasowej — reset przerwany, nic nie usunięto.'); return; }
+        if (prompt('Sprawdź, czy plik kopii się pobrał. Aby usunąć wszystkich zawodników, wpisz RESET:') !== 'RESET') { alert('Reset anulowany — nic nie usunięto.'); return; }
+        try {
+            await Promise.all(['drivers', 'notify', 'messageIds'].map(path => dbWrite('DELETE', path)));
+        } catch { alert('❌ Nie udało się wyczyścić bazy.'); }
+        fetchDriversFromFirebase();
+    }
     function exportToTXT() {
         let txt = "=== EKSPORT BAZY KIEROWCÓW LIGI F1 ===\n\n";
         globalDriversList.forEach((d, i) => {
@@ -3911,6 +4184,12 @@
         errGamer: "Błąd — zajęty gamertag",
         errDiscord: "Błąd — Discord ID już zgłoszone",
         errConnection: "Błąd — problem z połączeniem",
+        errDiscordFormat: "Błąd — Discord ID ma złą długość",
+        btnChecking: "Przycisk — sprawdzanie miejsc przed wysłaniem",
+        lockedTitle: "Harmonogram — tytuł przed otwarciem",
+        closedTitle: "Harmonogram — tytuł po zamknięciu",
+        setupInfo: "Komunikat — trwa konfiguracja",
+        errRejected: "Błąd — baza odrzuciła zgłoszenie",
         errBirthdate: "Błąd — nieprawidłowa data urodzenia",
         errMultiRequired: "Błąd — nic nie zaznaczono w obowiązkowej rubryce „kilka opcji” ({pole} = nazwa)",
         errRoleClosed: "Błąd — wybrana rola w splicie zamknięta ({split})",
@@ -4025,7 +4304,7 @@
 
     async function fetchPageCustom() {
         try {
-            const res = await fetch(`${firebaseBaseUrl}settings/pageCustom.json`);
+            const res = await dbFetch(`${firebaseBaseUrl}settings/pageCustom.json`);
             return await res.json();
         } catch { return null; }
     }
@@ -4132,7 +4411,7 @@
         btn.disabled = true;
         btn.textContent = 'Zapisywanie...';
         try {
-            const res = await fetch(`${firebaseBaseUrl}settings/pageCustom.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const res = await dbFetch(`${firebaseBaseUrl}settings/pageCustom.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
             if (!res.ok) throw new Error();
             savedPageCustom = normalizeCustom(payload);
             exitPageEditMode();
@@ -5651,6 +5930,1333 @@
 
     document.getElementById('noticeModalOverlay').addEventListener('mousedown', e => {
         if (e.target.id === 'noticeModalOverlay') closeNoticeDialog();
+    });
+</script>
+
+<script>
+    // =====================================================================
+    //  MODUŁ LIGOWY — kalendarz, wyniki, klasyfikacje, regulamin, lista startowa
+    //  Firebase: settings/league = { config: {...}, rounds: { r_xxx: {...} } }
+    //  Dopóki admin niczego nie doda ani nie włączy, odwiedzający nie widzą żadnych zmian.
+    // =====================================================================
+    const F1_TEAMS_2026 = ['McLaren', 'Mercedes', 'Red Bull Racing', 'Ferrari', 'Williams', 'Racing Bulls', 'Aston Martin', 'Haas', 'Audi', 'Alpine', 'Cadillac'];
+    const DEFAULT_LEAGUE_CONFIG = {
+        showLineup: false,
+        points: '25,18,15,12,10,8,6,4,2,1',
+        sprintPoints: '8,7,6,5,4,3,2,1',
+        flBonus: 0,
+        teams: F1_TEAMS_2026,
+        rulesPl: '', rulesEn: '', rulesUrl: ''
+    };
+    const RESULT_STATUSES = ['FIN', 'DNF', 'DNS', 'DSQ'];
+
+    let league = { config: { ...DEFAULT_LEAGUE_CONFIG }, rounds: [] };
+    let leagueLoaded = false; // false = nie wolno nadpisywać danych ligi (mogły się nie wczytać)
+    let leagueView = 'zapisy';
+    let leagueViewSplit = 'Split 1';
+
+    const LEAGUE_TEXT = {
+        pl: {
+            navSignup: 'Zapisy', navLineup: 'Lista startowa', navCalendar: 'Kalendarz', navResults: 'Klasyfikacja', navRules: 'Regulamin',
+            mainSquad: 'Skład główny', reserveSquad: 'Rezerwa', driver: 'Kierowca', team: 'Zespół', platform: 'Platforma', device: 'Kontroler',
+            noDrivers: 'Brak zgłoszeń w tym splicie.', noRounds: 'Brak wyścigów w tym splicie.', noResults: 'Brak wyników w tym splicie.',
+            nextRace: 'Następny wyścig', inTime: 'za {czas}', started: 'trwa / zakończony', done: 'Wyniki dodane', sprint: 'Sprint',
+            addToCalendar: '📅 Pobierz kalendarz (.ics)', round: 'Runda', date: 'Termin', track: 'Tor',
+            drivers: 'Kierowcy', constructors: 'Zespoły', points: 'Pkt', wins: 'Wygrane', podiums: 'Podia', starts: 'Starty',
+            penalties: 'kary: −{n} pkt', roundResults: 'Wyniki poszczególnych rund', pos: 'Poz.', fastest: 'najszybsze okrążenie',
+            openRules: '📖 Przeczytaj regulamin', externalRules: 'Pełny regulamin ↗', kara: 'Kara', unknown: 'Kierowca',
+            noTime: 'termin do ustalenia', yourTime: 'Godziny w Twojej strefie czasowej.', wheel: 'Kierownica', pad: 'Pad'
+        },
+        en: {
+            navSignup: 'Sign up', navLineup: 'Entry list', navCalendar: 'Calendar', navResults: 'Standings', navRules: 'Rules',
+            mainSquad: 'Main lineup', reserveSquad: 'Reserves', driver: 'Driver', team: 'Team', platform: 'Platform', device: 'Controller',
+            noDrivers: 'No entries in this split.', noRounds: 'No races in this split.', noResults: 'No results in this split.',
+            nextRace: 'Next race', inTime: 'in {czas}', started: 'in progress / finished', done: 'Results in', sprint: 'Sprint',
+            addToCalendar: '📅 Download calendar (.ics)', round: 'Round', date: 'Date', track: 'Track',
+            drivers: 'Drivers', constructors: 'Constructors', points: 'Pts', wins: 'Wins', podiums: 'Podiums', starts: 'Starts',
+            penalties: 'penalties: −{n} pts', roundResults: 'Round-by-round results', pos: 'Pos.', fastest: 'fastest lap',
+            openRules: '📖 Read the rules', externalRules: 'Full rules ↗', kara: 'Penalty', unknown: 'Driver',
+            noTime: 'date to be announced', yourTime: 'Times shown in your time zone.', wheel: 'Wheel', pad: 'Pad'
+        }
+    };
+    const lt = key => LEAGUE_TEXT[currentLang][key] || key;
+    const localeTag = () => currentLang === 'pl' ? 'pl-PL' : 'en-GB';
+
+    // Mały pomocnik do budowania DOM — tekst trafia zawsze jako textContent (bez HTML od użytkowników).
+    function h(tag, attrs = {}, ...children) {
+        const el = document.createElement(tag);
+        Object.entries(attrs || {}).forEach(([k, v]) => {
+            if (v === null || v === undefined || v === false) return;
+            if (k === 'class') el.className = v;
+            else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+            else el.setAttribute(k, v === true ? '' : v);
+        });
+        children.flat().forEach(c => { if (c !== null && c !== undefined && c !== false) el.append(c); });
+        return el;
+    }
+    function dataTable(headers, rows) {
+        return h('div', { class: 'admin-table-wrapper' },
+            h('table', { class: 'lg-table' },
+                h('thead', {}, h('tr', {}, headers.map(x => h('th', {}, x)))),
+                h('tbody', {}, rows.map(r => h('tr', {}, r.map(c => h('td', {}, c)))))));
+    }
+
+    // ---------- normalizacja danych z bazy ----------
+    function parsePoints(text) {
+        return String(text || '').split(/[,;\s]+/).filter(Boolean).map(Number).filter(n => Number.isFinite(n) && n >= 0);
+    }
+    function normalizeResult(r) {
+        if (!r || typeof r.id !== 'string') return null;
+        return {
+            id: r.id,
+            name: str(r.name) || '?',
+            team: str(r.team),
+            pos: Number.isInteger(r.pos) && r.pos > 0 ? r.pos : 0,
+            status: RESULT_STATUSES.includes(r.status) ? r.status : 'FIN',
+            fl: r.fl === true,
+            pen: Number.isFinite(r.pen) && r.pen > 0 ? r.pen : 0
+        };
+    }
+    function normalizeLeague(raw) {
+        const src = raw && typeof raw === 'object' ? raw : {};
+        const c = src.config && typeof src.config === 'object' ? src.config : {};
+        const teams = toArr(c.teams).filter(x => typeof x === 'string' && x.trim()).map(x => x.trim());
+        const config = {
+            showLineup: c.showLineup === true,
+            points: parsePoints(c.points).length ? String(c.points) : DEFAULT_LEAGUE_CONFIG.points,
+            sprintPoints: parsePoints(c.sprintPoints).length ? String(c.sprintPoints) : DEFAULT_LEAGUE_CONFIG.sprintPoints,
+            flBonus: Number.isFinite(c.flBonus) && c.flBonus >= 0 ? c.flBonus : 0,
+            teams: teams.length ? teams : F1_TEAMS_2026.slice(),
+            rulesPl: str(c.rulesPl), rulesEn: str(c.rulesEn),
+            rulesUrl: /^https:\/\/\S+$/.test(str(c.rulesUrl)) ? c.rulesUrl : ''
+        };
+        const rounds = Object.entries(src.rounds && typeof src.rounds === 'object' ? src.rounds : {})
+            .filter(([id, r]) => /^r_[a-z0-9]+$/.test(id) && r && SPLITS.includes(r.split) && str(r.track).trim())
+            .map(([id, r]) => ({
+                id, split: r.split, track: r.track.trim(),
+                date: r.date && !isNaN(new Date(r.date)) ? r.date : '',
+                sprint: r.sprint === true,
+                results: toArr(r.results).map(normalizeResult).filter(Boolean)
+            }));
+        // Bez terminu na końcu, reszta chronologicznie.
+        rounds.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.id.localeCompare(b.id));
+        return { config, rounds };
+    }
+
+    async function loadLeague() {
+        try {
+            league = normalizeLeague(await fetchStrict('settings/league'));
+            leagueLoaded = true;
+        } catch (err) {
+            console.warn('Liga: nie udało się wczytać danych', err);
+            leagueLoaded = false;
+        }
+        renderLeagueNav();
+        await sessionReady();
+        await refreshLineupData();
+        return leagueLoaded;
+    }
+
+    // ---------- klasyfikacje ----------
+    // Punkty liczone są z aktualnej punktacji. Remisy: więcej 1. miejsc, potem 2. itd. (tylko wyścigi główne).
+    function racePoints(round, r, config) {
+        if (r.status !== 'FIN' || !r.pos) return 0;
+        const table = parsePoints(round.sprint ? config.sprintPoints : config.points);
+        return (table[r.pos - 1] || 0) + (r.fl && !round.sprint ? config.flBonus : 0);
+    }
+    function computeStandings(rounds, config, split) {
+        const drivers = new Map(), teams = new Map();
+        const row = (map, key, name) => {
+            if (!map.has(key)) map.set(key, { key, name, team: '', points: 0, wins: 0, podiums: 0, starts: 0, pen: 0, finishes: [] });
+            return map.get(key);
+        };
+        rounds.filter(r => r.split === split && r.results.length).forEach(round => {
+            round.results.forEach(r => {
+                const d = row(drivers, r.id, r.name);
+                d.name = r.name;
+                if (r.team) d.team = r.team;
+                const pts = racePoints(round, r, config);
+                d.points += pts - r.pen;
+                d.pen += r.pen;
+                if (r.status !== 'DNS') d.starts++;
+                const targets = [d];
+                if (r.team) {
+                    const t = row(teams, r.team, r.team);
+                    t.points += pts; // kary punktowe dotyczą tylko klasyfikacji kierowców
+                    targets.push(t);
+                }
+                if (!round.sprint && r.status === 'FIN' && r.pos) {
+                    targets.forEach(x => {
+                        x.finishes[r.pos] = (x.finishes[r.pos] || 0) + 1;
+                        if (r.pos === 1) x.wins++;
+                        if (r.pos <= 3) x.podiums++;
+                    });
+                }
+            });
+        });
+        const compare = (a, b) => {
+            if (b.points !== a.points) return b.points - a.points;
+            const n = Math.max(a.finishes.length, b.finishes.length);
+            for (let p = 1; p < n; p++) {
+                const diff = (b.finishes[p] || 0) - (a.finishes[p] || 0);
+                if (diff) return diff;
+            }
+            return a.name.localeCompare(b.name, 'pl');
+        };
+        return { drivers: [...drivers.values()].sort(compare), constructors: [...teams.values()].sort(compare) };
+    }
+
+    // Nazwa publiczna: nigdy Discord ID ani pełne nazwisko.
+    function publicName(d) {
+        const tag = (d.gamertag || '').trim();
+        if (tag) return tag;
+        const first = (d.firstname || '').trim(), last = (d.lastname || '').trim();
+        return first ? `${first}${last ? ' ' + last[0] + '.' : ''}` : lt('unknown');
+    }
+
+    // ---------- nawigacja ----------
+    function availableViews() {
+        const c = league.config;
+        return [
+            ['zapisy', 'navSignup', true],
+            ['lista', 'navLineup', c.showLineup],
+            ['kalendarz', 'navCalendar', league.rounds.length > 0],
+            ['wyniki', 'navResults', league.rounds.some(r => r.results.length)],
+            ['regulamin', 'navRules', !!(c.rulesPl || c.rulesEn || c.rulesUrl)]
+        ].filter(v => v[2]);
+    }
+    function renderLeagueNav() {
+        const nav = document.getElementById('lgNav');
+        const views = availableViews();
+        nav.hidden = views.length < 2;
+        nav.replaceChildren(...views.map(([id, key]) => h('button', {
+            type: 'button', class: `lg-tab${id === leagueView ? ' is-active' : ''}`,
+            'aria-current': id === leagueView ? 'page' : null,
+            onclick: () => showLeagueView(id, true)
+        }, lt(key))));
+
+        const rulesLink = document.getElementById('lgRulesLink');
+        rulesLink.hidden = !views.some(v => v[0] === 'regulamin');
+        rulesLink.textContent = lt('openRules');
+    }
+
+    function showLeagueView(name, updateHash = false) {
+        if (!availableViews().some(v => v[0] === name)) name = 'zapisy';
+        if (leagueView !== name) pickLeagueSplit(name);
+        leagueView = name;
+        const box = document.getElementById('lgView');
+        document.getElementById('publicArea').style.display = name === 'zapisy' ? '' : 'none';
+        box.hidden = name === 'zapisy';
+        renderLeagueNav();
+        renderLeagueView();
+        if (updateHash) {
+            const hash = name === 'zapisy' ? (SPLIT_HASH[document.getElementById('driverSplit').value] || '') : `#${name}`;
+            try { history.replaceState(null, '', hash || location.pathname + location.search); } catch {}
+        }
+    }
+
+    // Po wejściu w zakładkę pokazujemy split, który ma co pokazać.
+    function pickLeagueSplit(view) {
+        const has = split => view === 'lista' ? lineupList().some(x => x.split === split)
+            : league.rounds.some(r => r.split === split && (view !== 'wyniki' || r.results.length));
+        if (!has(leagueViewSplit)) leagueViewSplit = SPLITS.find(has) || leagueViewSplit;
+    }
+
+    function splitChips() {
+        return h('div', { class: 'lg-chips' }, SPLITS.map(s => h('button', {
+            type: 'button', class: `lg-chip${s === leagueViewSplit ? ' is-active' : ''}`, 'aria-pressed': String(s === leagueViewSplit),
+            onclick: () => { leagueViewSplit = s; renderLeagueView(); }
+        }, `${s === 'Split 1' ? '🔴' : '🔵'} ${s}`)));
+    }
+
+    function renderLeagueView() {
+        if (leagueView === 'zapisy') return;
+        const box = document.getElementById('lgView');
+        const title = { lista: 'navLineup', kalendarz: 'navCalendar', wyniki: 'navResults', regulamin: 'navRules' }[leagueView];
+        const body = { lista: viewLineup, kalendarz: viewCalendar, wyniki: viewResults, regulamin: viewRules }[leagueView]();
+        box.replaceChildren(h('h2', { class: 'lg-title' }, lt(title)), ...(leagueView === 'regulamin' ? [] : [splitChips()]), ...body);
+    }
+
+    function viewLineup() {
+        const inSplit = lineupList().filter(x => x.split === leagueViewSplit);
+        if (!inSplit.length) return [h('p', { class: 'lg-empty' }, lt('noDrivers'))];
+        const deviceLabel = v => v === 'Kierownica' ? lt('wheel') : v === 'Pad' ? lt('pad') : (v || '—');
+        return [['Główny', 'mainSquad'], ['Rezerwowy', 'reserveSquad']].flatMap(([role, key]) => {
+            const list = inSplit.filter(x => x.role === role);
+            if (!list.length) return [];
+            return [h('h3', { class: 'lg-sub' }, `${lt(key)} (${list.length})`),
+                dataTable(['#', lt('driver'), lt('team'), lt('platform'), lt('device')],
+                    list.map((x, i) => [String(i + 1), h('strong', {}, x.name), x.team || '—', x.platform || '—', deviceLabel(x.device)]))];
+        });
+    }
+
+    function formatRoundDate(iso) {
+        if (!iso) return lt('noTime');
+        return new Date(iso).toLocaleString(localeTag(), { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+    function timeLeft(ms) {
+        const d = Math.floor(ms / 86400000), hrs = Math.floor(ms % 86400000 / 3600000), m = Math.floor(ms % 3600000 / 60000);
+        return d ? `${d} d ${hrs} h` : hrs ? `${hrs} h ${m} min` : `${Math.max(m, 1)} min`;
+    }
+
+    function viewCalendar() {
+        const list = league.rounds.filter(r => r.split === leagueViewSplit);
+        if (!list.length) return [h('p', { class: 'lg-empty' }, lt('noRounds'))];
+        const next = list.find(r => r.date && new Date(r.date) > Date.now() && !r.results.length);
+        const out = [];
+        if (next) {
+            out.push(h('div', { class: 'lg-next' },
+                h('span', { class: 'lg-next-label' }, lt('nextRace')),
+                h('strong', {}, `${next.track}${next.sprint ? ' · ' + lt('sprint') : ''}`),
+                h('span', {}, `${formatRoundDate(next.date)} — ${lt('inTime').replace('{czas}', timeLeft(new Date(next.date) - Date.now()))}`)));
+        }
+        out.push(dataTable([lt('round'), lt('track'), lt('date'), ''], list.map((r, i) => [
+            String(i + 1),
+            h('strong', {}, r.track, r.sprint ? h('span', { class: 'lg-badge' }, lt('sprint')) : null),
+            formatRoundDate(r.date),
+            r.results.length ? `✅ ${lt('done')}` : (r.date && new Date(r.date) <= Date.now() ? lt('started') : '')
+        ])));
+        out.push(h('p', { class: 'lg-note' }, lt('yourTime')));
+        if (list.some(r => r.date)) out.push(h('button', { type: 'button', class: 'btn-admin lg-btn', onclick: () => downloadICS(leagueViewSplit) }, lt('addToCalendar')));
+        return out;
+    }
+
+    function viewResults() {
+        const { drivers, constructors } = computeStandings(league.rounds, league.config, leagueViewSplit);
+        if (!drivers.length) return [h('p', { class: 'lg-empty' }, lt('noResults'))];
+        const medal = i => ['🥇', '🥈', '🥉'][i] || String(i + 1);
+        const out = [h('h3', { class: 'lg-sub' }, lt('drivers')),
+            dataTable(['#', lt('driver'), lt('team'), lt('points'), lt('wins'), lt('podiums'), lt('starts')], drivers.map((d, i) => [
+                medal(i),
+                h('div', {}, h('strong', {}, d.name), d.pen ? h('small', { class: 'lg-pen' }, lt('penalties').replace('{n}', d.pen)) : null),
+                d.team || '—', h('strong', {}, String(d.points)), String(d.wins), String(d.podiums), String(d.starts)]))];
+        if (constructors.length) {
+            out.push(h('h3', { class: 'lg-sub' }, lt('constructors')),
+                dataTable(['#', lt('team'), lt('points'), lt('wins'), lt('podiums')],
+                    constructors.map((t, i) => [medal(i), h('strong', {}, t.name), h('strong', {}, String(t.points)), String(t.wins), String(t.podiums)])));
+        }
+        out.push(h('h3', { class: 'lg-sub' }, lt('roundResults')));
+        league.rounds.filter(r => r.split === leagueViewSplit).forEach((round, i) => {
+            if (!round.results.length) return;
+            out.push(h('details', { class: 'lg-details' },
+                h('summary', {}, `${lt('round')} ${i + 1}: ${round.track}${round.sprint ? ' (' + lt('sprint') + ')' : ''}`),
+                dataTable([lt('pos'), lt('driver'), lt('team'), lt('points')], sortedResults(round).map(r => [
+                    r.status === 'FIN' ? String(r.pos) : r.status,
+                    h('div', {}, h('strong', {}, r.name), r.fl ? h('span', { class: 'lg-badge', title: lt('fastest') }, '⏱') : null,
+                        r.pen ? h('small', { class: 'lg-pen' }, `${lt('kara')}: −${r.pen}`) : null),
+                    r.team || '—', String(racePoints(round, r, league.config) - r.pen)]))));
+        });
+        return out;
+    }
+    function sortedResults(round) {
+        return round.results.slice().sort((a, b) => (a.status === 'FIN' ? a.pos : 1000 + RESULT_STATUSES.indexOf(a.status)) - (b.status === 'FIN' ? b.pos : 1000 + RESULT_STATUSES.indexOf(b.status)));
+    }
+
+    function viewRules() {
+        const c = league.config;
+        const text = (currentLang === 'en' && c.rulesEn) ? c.rulesEn : (c.rulesPl || c.rulesEn);
+        const out = [];
+        if (text) {
+            const box = h('div', { class: 'lg-rules' });
+            box.innerHTML = linkify(text); // linkify najpierw zabezpiecza cały tekst (escapeHtml)
+            out.push(box);
+        }
+        if (c.rulesUrl) out.push(h('a', { class: 'btn-admin lg-btn', href: c.rulesUrl, target: '_blank', rel: 'noopener' }, lt('externalRules')));
+        return out;
+    }
+
+    // ---------- pliki do pobrania ----------
+    function downloadFile(filename, content, type) {
+        const url = URL.createObjectURL(new Blob([content], { type }));
+        const a = h('a', { href: url, download: filename });
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+    function buildICS(split) {
+        const esc = s => String(s).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+        const stamp = d => new Date(d).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+        const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Liga F1//Zapisy//PL', 'CALSCALE:GREGORIAN'];
+        league.rounds.filter(r => r.split === split).forEach((r, i) => {
+            if (!r.date) return;
+            lines.push('BEGIN:VEVENT', `UID:${r.id}@liga-f1`, `DTSTAMP:${stamp(Date.now())}`, `DTSTART:${stamp(r.date)}`,
+                'DURATION:PT2H', `SUMMARY:${esc(`Liga F1 ${split} · ${lt('round')} ${i + 1}: ${r.track}${r.sprint ? ' (Sprint)' : ''}`)}`,
+                'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Liga F1', 'TRIGGER:-PT1H', 'END:VALARM', 'END:VEVENT');
+        });
+        lines.push('END:VCALENDAR');
+        return lines.join('\r\n') + '\r\n';
+    }
+    function downloadICS(split) { downloadFile(`liga-f1-${split.replace(' ', '').toLowerCase()}.ics`, buildICS(split), 'text/calendar;charset=utf-8'); }
+
+    // ---------- szkic formularza: przypadkowe odświeżenie nie kasuje wpisanych danych ----------
+    // sessionStorage znika po zamknięciu karty, więc dane nie zostają na cudzym komputerze na stałe.
+    const DRAFT_KEY = 'klwSignupDraft';
+    const DRAFT_FIELDS = ['firstname', 'lastname', 'birthdate', 'gamertag', 'discordTag', 'platform', 'asysty'];
+    function initSignupDraft() {
+        const form = document.getElementById('registrationForm');
+        let draft = {};
+        try { draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY)) || {}; } catch {}
+        DRAFT_FIELDS.forEach(id => {
+            const el = document.getElementById(id);
+            if (typeof draft[id] === 'string' && draft[id]) {
+                el.value = draft[id];
+                el.dispatchEvent(new Event('change'));
+            }
+        });
+        const save = e => {
+            if (pageEditMode || !DRAFT_FIELDS.includes(e.target.id)) return;
+            draft[e.target.id] = e.target.value;
+            try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch {}
+        };
+        form.addEventListener('input', save);
+        form.addEventListener('change', save);
+        form.addEventListener('reset', () => { draft = {}; try { sessionStorage.removeItem(DRAFT_KEY); } catch {} });
+    }
+
+    // =====================================================================
+    //  NARZĘDZIA ADMINA — kopie, eksport, kolejka rezerwy, kontrola danych,
+    //  zespoły i składy, kalendarz i wyniki, ustawienia ligi
+    // =====================================================================
+    async function dbWrite(method, path, body) {
+        const res = await dbFetch(`${firebaseBaseUrl}${path}.json`, {
+            method, headers: { 'Content-Type': 'application/json' },
+            body: body === undefined ? undefined : JSON.stringify(body)
+        });
+        if (!res.ok) throw new Error(`${method} ${path}: HTTP ${res.status}`);
+    }
+
+    // ---------- kopia zapasowa i przywracanie ----------
+    // Webhooki celowo nie trafiają do kopii (plik bywa wysyłany dalej).
+    const BACKUP_SETTING_KEYS = ['unlockDate', 'lockDate', 'split1Enabled', 'split1ReserveEnabled', 'split2Enabled', 'split2ReserveEnabled', 'reserveEnabled', 'split1Seats', 'split2Seats', 'pageCustom', 'league'];
+    const fileStamp = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16).replace('T', '_').replace(':', '-'); };
+
+    async function buildBackup() {
+        const [drivers, ...values] = await Promise.all(['drivers', ...BACKUP_SETTING_KEYS.map(k => `settings/${k}`)].map(fetchStrict));
+        const messageIds = (await fetchStrict('messageIds')) || {};
+        Object.entries(drivers || {}).forEach(([id, d]) => { if (!d.discordMessageId && messageIds[id]) d.discordMessageId = messageIds[id]; });
+        return { app: 'klw-zapisy', version: 1, createdAt: new Date().toISOString(), drivers: drivers || {}, settings: Object.fromEntries(BACKUP_SETTING_KEYS.map((k, i) => [k, values[i]])) };
+    }
+    async function downloadBackup(label = 'kopia') {
+        const data = await buildBackup();
+        downloadFile(`klw-${label}_${fileStamp()}.json`, JSON.stringify(data, null, 2), 'application/json');
+    }
+    function parseBackup(text) {
+        let data;
+        try { data = JSON.parse(text); } catch { throw new Error('To nie jest poprawny plik JSON.'); }
+        if (!data || data.app !== 'klw-zapisy' || data.version !== 1) throw new Error('To nie jest kopia zapasowa z tej strony.');
+        const drivers = data.drivers;
+        if (!drivers || typeof drivers !== 'object' || Array.isArray(drivers)) throw new Error('W kopii brakuje listy kierowców.');
+        for (const [id, d] of Object.entries(drivers)) {
+            if (!/^[A-Za-z0-9_-]+$/.test(id) || !d || typeof d !== 'object' || typeof d.gamertag !== 'string') throw new Error(`Uszkodzony wpis kierowcy: ${id}`);
+        }
+        return data;
+    }
+    async function restoreBackup(file, withSettings) {
+        let data;
+        try { data = parseBackup(await file.text()); }
+        catch (e) { alert(`❌ ${e.message}`); return; }
+        const count = Object.keys(data.drivers).length;
+        if (!confirm(`Kopia z ${new Date(data.createdAt).toLocaleString('pl-PL')}: ${count} kierowców.\n\nObecna lista kierowców zostanie ZASTĄPIONA${withSettings ? ', a ustawienia, wygląd strony i dane ligi nadpisane' : ''}.\nNajpierw pobierze się kopia obecnego stanu. Kontynuować?`)) return;
+        try { await downloadBackup('przed-przywroceniem'); }
+        catch { alert('❌ Nie udało się zapisać obecnego stanu — przywracanie przerwane.'); return; }
+        if (prompt('Aby przywrócić kopię, wpisz PRZYWROC:') !== 'PRZYWROC') { alert('Anulowano — nic nie zmieniono.'); return; }
+        try {
+            if (withSettings) {
+                for (const key of BACKUP_SETTING_KEYS) {
+                    if (!(key in (data.settings || {}))) continue;
+                    const v = data.settings[key];
+                    if (v === null) await dbWrite('DELETE', `settings/${key}`);
+                    else await dbWrite('PUT', `settings/${key}`, v);
+                }
+            }
+            await dbWrite('PUT', 'drivers', data.drivers);
+            if (schemaState === 'ready') {
+                if (withSettings) await ensureServerSettings();
+                await syncPublicData();
+            }
+            alert('✅ Przywrócono kopię. Strona odświeży się.');
+            location.reload();
+        } catch (e) {
+            console.warn(e);
+            alert('❌ Przywracanie przerwane przez błąd bazy — część danych mogła zostać zapisana. Sprawdź połączenie i przywróć kopię ponownie.');
+        }
+    }
+
+    // ---------- CSV dla Excela / Arkuszy ----------
+    function csvCell(value) {
+        let s = String(value ?? '');
+        // Tekst zaczynający się od = + - @ arkusz potraktowałby jak formułę (dane pochodzą od obcych osób).
+        if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+        return `"${s.replace(/"/g, '""')}"`;
+    }
+    function buildCSV(list) {
+        const custom = allCustomFields();
+        const head = ['Lp', 'Rola', 'Split', 'Zespół', 'Imię', 'Nazwisko', 'Data urodzenia', 'Gamertag', 'Discord ID', 'Platforma', 'Kontroler', 'Asysty', 'Chce do gł. składu', ...custom.map(f => f.pl)];
+        const rows = list.map((d, i) => {
+            const cells = [i + 1, d.driverStatus, splitOf(d), d.team, d.firstname, d.lastname, formatBirthdate(d.birthdate), d.gamertag, null, d.platform, d.device, d.asysty,
+                d.driverStatus === 'Rezerwowy' ? (d.reserveWantsMain ? 'Tak' : 'Nie') : '', ...custom.map(f => formatCustomValue(f, (d.extra || {})[f.id]))].map(csvCell);
+            // Długi numer zapisany jako tekst — inaczej Excel zaokrągla ostatnie cyfry ID.
+            cells[8] = /^\d+$/.test(d.discordTag || '') ? `="${d.discordTag}"` : csvCell(d.discordTag);
+            return cells.join(';');
+        });
+        return '﻿' + [head.map(csvCell).join(';'), ...rows].join('\r\n') + '\r\n';
+    }
+
+    // ---------- kontrola danych ----------
+    function findDataIssues(list) {
+        const issues = [];
+        const add = (d, text) => issues.push({ id: d ? d.id : null, who: d ? driverLabel(d) : '', text });
+        const dupes = (keyOf, label) => {
+            const seen = new Map();
+            list.forEach(d => { const k = keyOf(d); if (k) seen.set(k, [...(seen.get(k) || []), d]); });
+            seen.forEach(group => { if (group.length > 1) add(group[1], `${label}: ${group.map(driverLabel).join(', ')}`); });
+        };
+        const norm = s => String(s || '').toLowerCase().replace(/[\s_.\-]+/g, '');
+        dupes(d => norm(d.gamertag), 'Prawie identyczny gamertag');
+        dupes(d => d.discordTag, 'To samo Discord ID');
+        dupes(d => d.firstname && d.lastname ? norm(d.firstname + d.lastname) : '', 'To samo imię i nazwisko (możliwe podwójne zgłoszenie)');
+        list.forEach(d => {
+            if (!d.discordTag) add(d, 'Brak Discord ID');
+            else if (!/^\d{17,20}$/.test(d.discordTag)) add(d, `Discord ID ma ${d.discordTag.length} znaków (powinno mieć 17–20 cyfr)`);
+            if (!d.gamertag) add(d, 'Brak gamertagu');
+            if (!splitOf(d)) add(d, 'Brak przypisanego splitu');
+            if (d.birthdate && isValidBirthdate(d.birthdate) && ageFromBirthdate(d.birthdate) < 13) add(d, `Wiek ${ageFromBirthdate(d.birthdate)} — Discord wymaga co najmniej 13 lat`);
+            else if (d.birthdate && !isValidBirthdate(d.birthdate)) add(d, 'Nieprawidłowa data urodzenia');
+        });
+        SPLITS.forEach(split => {
+            const main = list.filter(d => d.driverStatus === 'Główny' && splitOf(d) === split);
+            if (!isUnlimited(split) && main.length > seatsFor(split)) add(null, `${split}: w składzie głównym ${main.length} osób przy limicie ${seatsFor(split)}`);
+            const perTeam = new Map();
+            main.forEach(d => { if (d.team) perTeam.set(d.team, (perTeam.get(d.team) || 0) + 1); });
+            perTeam.forEach((n, team) => { if (n > 2) add(null, `${split}: ${team} ma ${n} kierowców głównych (więcej niż 2)`); });
+        });
+        return issues;
+    }
+
+    // ---------- zespoły ----------
+    // Zapis bez edycji wiadomości na Discordzie — zespół nie jest częścią zgłoszenia.
+    async function setDriverTeam(id, team) {
+        const d = globalDriversList.find(x => x.id === id);
+        if (!d) return false;
+        try { await dbWrite('PATCH', `drivers/${id}`, { team }); }
+        catch { alert('❌ Nie udało się zapisać zespołu.'); renderAdminLiveTools(); return false; }
+        d.team = team;
+        renderAdminLiveTools();
+        scheduleSync();
+        return true;
+    }
+    // Losuje zespoły kierowcom głównym bez zespołu; najpierw zapełnia zespoły z jednym kierowcą.
+    function planTeamDraw(split, random = Math.random) {
+        const main = globalDriversList.filter(d => d.driverStatus === 'Główny' && splitOf(d) === split);
+        const taken = Object.fromEntries(league.config.teams.map(t => [t, main.filter(d => d.team === t).length]));
+        const waiting = main.filter(d => !d.team);
+        for (let i = waiting.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [waiting[i], waiting[j]] = [waiting[j], waiting[i]]; }
+        const plan = [];
+        waiting.forEach(d => {
+            const free = league.config.teams.filter(t => taken[t] < 2);
+            if (!free.length) return;
+            const least = Math.max(...free.map(t => taken[t]));
+            const pool = free.filter(t => taken[t] === least);
+            const team = pool[Math.floor(random() * pool.length)];
+            taken[team]++;
+            plan.push({ id: d.id, team });
+        });
+        return plan;
+    }
+    async function drawTeams(split) {
+        const plan = planTeamDraw(split);
+        if (!plan.length) { alert('Nie ma komu losować (wszyscy główni mają zespół albo brakuje wolnych miejsc).'); return; }
+        if (!confirm(`Wylosować zespoły dla ${plan.length} kierowców w ${split}? Już przypisani zostają bez zmian.`)) return;
+        const patch = Object.fromEntries(plan.map(p => [`${p.id}/team`, p.team]));
+        try { await dbWrite('PATCH', 'drivers', patch); }
+        catch { alert('❌ Nie udało się zapisać losowania.'); return; }
+        plan.forEach(p => { const d = globalDriversList.find(x => x.id === p.id); if (d) d.team = p.team; });
+        renderAdminLiveTools();
+        scheduleSync();
+    }
+
+    // ---------- składy i wyniki na Discorda ----------
+    // allowed_mentions: [] — treść od użytkowników nie może nikogo spingować.
+    async function postToAnnouncements(title, text) {
+        if (!countdownWebhookUrl) { alert('Najpierw ustaw webhook ogłoszeń w sekcji „Powiadomienia Discord”.'); return; }
+        const chunks = [];
+        let cur = '';
+        text.split('\n').forEach(line => {
+            if (cur && cur.length + line.length + 1 > 4000) { chunks.push(cur); cur = ''; }
+            cur += (cur ? '\n' : '') + line.slice(0, 4000);
+        });
+        if (cur) chunks.push(cur);
+        try {
+            for (let i = 0; i < chunks.length; i++) {
+                const res = await fetch(countdownWebhookUrl, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ allowed_mentions: { parse: [] }, embeds: [{ title: i ? `${title} (cd.)` : title, description: chunks[i], color: 14747136 }] })
+                });
+                if (!res.ok) throw new Error(res.status);
+            }
+            alert('✅ Wysłano na Discorda.');
+        } catch { alert('❌ Discord nie przyjął wiadomości. Sprawdź webhook ogłoszeń (przycisk „Wyślij test”).'); }
+    }
+    const mdEscape = s => String(s).replace(/([\\*_~`|>\[\]])/g, '\\$1');
+    function lineupText(split, forDiscord) {
+        const out = [];
+        [['Główny', 'Skład główny'], ['Rezerwowy', 'Rezerwa']].forEach(([role, label]) => {
+            const list = globalDriversList.filter(d => d.driverStatus === role && splitOf(d) === split);
+            if (!list.length) return;
+            list.sort((a, b) => {
+                const ia = league.config.teams.indexOf(a.team), ib = league.config.teams.indexOf(b.team);
+                return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+            });
+            out.push(forDiscord ? `**${label} (${list.length})**` : `${label} (${list.length})`);
+            list.forEach((d, i) => {
+                const name = forDiscord ? mdEscape(publicName(d)) : publicName(d);
+                const mention = forDiscord && /^\d{17,20}$/.test(d.discordTag || '') ? ` <@${d.discordTag}>` : '';
+                out.push(`${i + 1}. ${name}${mention}${d.team ? ` — ${d.team}` : ''}`);
+            });
+            out.push('');
+        });
+        return out.join('\n').trim();
+    }
+    function resultsText(round) {
+        const lines = sortedResults(round).map(r => `${r.status === 'FIN' ? r.pos + '.' : r.status} ${mdEscape(r.name)}${r.team ? ` (${r.team})` : ''} — ${racePoints(round, r, league.config) - r.pen} pkt${r.fl ? ' ⏱' : ''}${r.pen ? ` (kara −${r.pen})` : ''}`);
+        const top = computeStandings(league.rounds, league.config, round.split).drivers.slice(0, 10)
+            .map((d, i) => `${i + 1}. ${mdEscape(d.name)} — ${d.points} pkt`);
+        return [...lines, '', '**Klasyfikacja generalna (TOP 10)**', ...top].join('\n');
+    }
+
+    // ---------- szkielet panelu ----------
+    const roundLabel = r => `${r.split} · ${r.track}${r.sprint ? ' (Sprint)' : ''} · ${r.date ? new Date(r.date).toLocaleDateString('pl-PL') : 'bez daty'}`;
+    const adminBtn = (label, onClick, cls = '') => h('button', { type: 'button', class: `btn-admin ${cls}`.trim(), onclick: onClick }, label);
+    const selectEl = (attrs, options, value) => {
+        const s = h('select', attrs, options.map(([v, l]) => h('option', { value: v }, l)));
+        s.value = value;
+        return s;
+    };
+
+    // Części zależne od listy kierowców — odświeżane po każdej zmianie danych.
+    function renderAdminLiveTools() {
+        renderReserveQueue();
+        renderDataCheck();
+        renderTeams();
+    }
+
+    function renderReserveQueue() {
+        const box = document.getElementById('lgQueue');
+        let waitingWithSeat = 0;
+        box.replaceChildren(...SPLITS.map(split => {
+            const stats = getSplitStats(split);
+            const queue = globalDriversList.filter(d => d.driverStatus === 'Rezerwowy' && splitOf(d) === split && d.reserveWantsMain);
+            if (!stats.unlimited) waitingWithSeat += Math.min(stats.freeSlots, queue.length);
+            return h('div', { class: 'lg-col' },
+                h('h4', {}, `${split} — wolne fotele: ${stats.unlimited ? 'bez limitu' : stats.freeSlots}`),
+                queue.length ? h('ol', { class: 'lg-list' }, queue.map(d => h('li', {},
+                    h('span', {}, driverLabel(d)),
+                    adminBtn('⬆ Awansuj', async e => {
+                        const full = getSplitStats(split).freeSlots <= 0;
+                        if (!full && !confirm(`Przenieść ${driverLabel(d)} do składu głównego ${split}?`)) return; // przy pełnym składzie pyta updateDriverFields
+                        e.target.disabled = true;
+                        if (await updateDriverFields(d.id, { driverStatus: 'Główny' })) filterAdminTable();
+                        else e.target.disabled = false;
+                    }, 'btn-mini'))))
+                    : h('p', { class: 'lg-note' }, 'Nikt z rezerwy nie czeka na fotel.'));
+        }));
+        document.getElementById('lgQueueCount').textContent = waitingWithSeat ? ` — ${waitingWithSeat} do awansu` : '';
+    }
+
+    function renderDataCheck() {
+        const box = document.getElementById('lgCheck');
+        const issues = findDataIssues(globalDriversList);
+        document.getElementById('lgCheckCount').textContent = issues.length ? ` — uwagi: ${issues.length}` : ' — bez uwag';
+        box.replaceChildren(issues.length
+            ? h('ul', { class: 'lg-list' }, issues.map(i => h('li', {},
+                h('span', {}, i.who ? h('strong', {}, `${i.who}: `) : null, i.text),
+                i.id ? adminBtn('✏️', () => openEditModal(i.id), 'btn-mini btn-ghost') : null)))
+            : h('p', { class: 'lg-note' }, '✅ Nie znaleziono problemów.'));
+    }
+
+    function renderTeams() {
+        const box = document.getElementById('lgTeams');
+        box.replaceChildren(...SPLITS.map(split => {
+            const list = globalDriversList.filter(d => splitOf(d) === split)
+                .sort((a, b) => (a.driverStatus === 'Główny' ? 0 : 1) - (b.driverStatus === 'Główny' ? 0 : 1));
+            return h('div', { class: 'lg-col' },
+                h('h4', {}, split),
+                list.length ? h('ul', { class: 'lg-list' }, list.map(d => {
+                    const options = [['', '— bez zespołu —'], ...league.config.teams.map(t => {
+                        const n = list.filter(x => x.driverStatus === 'Główny' && x.team === t).length;
+                        return [t, `${t} (${n}/2)`];
+                    })];
+                    if (d.team && !league.config.teams.includes(d.team)) options.push([d.team, d.team]);
+                    return h('li', {},
+                        h('span', {}, `${d.driverStatus === 'Główny' ? '🏁' : '⭐'} ${driverLabel(d)}`),
+                        selectEl({ class: 'lg-mini-select', 'aria-label': `Zespół: ${driverLabel(d)}`, onchange: e => setDriverTeam(d.id, e.target.value) }, options, d.team || ''));
+                })) : h('p', { class: 'lg-note' }, 'Brak kierowców.'),
+                list.length ? h('div', { class: 'lg-actions' },
+                    adminBtn('🎲 Wylosuj brakujące', () => drawTeams(split), 'btn-mini btn-ghost'),
+                    adminBtn('📋 Kopiuj skład', async () => {
+                        const text = `${split}\n\n${lineupText(split, false)}`;
+                        try { await navigator.clipboard.writeText(text); alert('✅ Skład skopiowany do schowka.'); }
+                        catch { prompt('Skopiuj skład:', text); }
+                    }, 'btn-mini btn-ghost'),
+                    adminBtn('📣 Wyślij na Discorda', () => {
+                        if (confirm(`Wysłać skład ${split} na kanał ogłoszeń? Bez pingowania.`)) postToAnnouncements(`🏎️ Skład — ${split}`, lineupText(split, true));
+                    }, 'btn-mini')) : null);
+        }));
+    }
+
+    // ---------- kalendarz ----------
+    let editingRoundId = null;
+    let resultsRoundId = null;
+    const newRoundId = () => `r_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    const roundPayload = r => ({ split: r.split, track: r.track, date: r.date, sprint: r.sprint, results: r.results });
+
+    function replaceRounds(changed, removedId = null) {
+        const map = new Map(league.rounds.map(r => [r.id, r]));
+        changed.forEach(r => map.set(r.id, r));
+        if (removedId) map.delete(removedId);
+        league = normalizeLeague({ config: league.config, rounds: Object.fromEntries([...map].map(([id, r]) => [id, roundPayload(r)])) });
+        renderRoundList();
+        renderLeagueNav();
+        renderLeagueView();
+    }
+
+    function resetRoundForm() {
+        editingRoundId = null;
+        document.getElementById('lgRoundTrack').value = '';
+        document.getElementById('lgRoundDate').value = '';
+        document.getElementById('lgRoundSprint').checked = false;
+        document.getElementById('lgRoundSplit').querySelector('option[value="both"]').hidden = false;
+        document.getElementById('lgRoundSave').textContent = '➕ Dodaj wyścig';
+        document.getElementById('lgRoundCancel').hidden = true;
+    }
+    function editRound(id) {
+        const r = league.rounds.find(x => x.id === id);
+        if (!r) return;
+        editingRoundId = id;
+        const split = document.getElementById('lgRoundSplit');
+        split.querySelector('option[value="both"]').hidden = true;
+        split.value = r.split;
+        document.getElementById('lgRoundTrack').value = r.track;
+        const d = r.date ? new Date(r.date) : null;
+        document.getElementById('lgRoundDate').value = d ? new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+        document.getElementById('lgRoundSprint').checked = r.sprint;
+        document.getElementById('lgRoundSave').textContent = '💾 Zapisz zmiany';
+        document.getElementById('lgRoundCancel').hidden = false;
+        document.getElementById('lgRoundTrack').focus();
+    }
+    async function saveRound() {
+        if (!leagueLoaded && !(await reloadLeagueForAdmin())) return;
+        const split = document.getElementById('lgRoundSplit').value;
+        const track = document.getElementById('lgRoundTrack').value.trim();
+        const dateValue = document.getElementById('lgRoundDate').value;
+        const sprint = document.getElementById('lgRoundSprint').checked;
+        if (!track) { alert('Podaj nazwę toru.'); return; }
+        const date = dateValue ? new Date(dateValue).toISOString() : '';
+        const old = league.rounds.find(r => r.id === editingRoundId);
+        if (old && old.results.length && old.split !== split) { alert('Ten wyścig ma już wyniki — nie można przenieść go do drugiego splitu. Najpierw usuń wyniki.'); return; }
+        const targets = split === 'both' ? SPLITS : [split];
+        const rounds = targets.map(s => ({ id: old ? old.id : newRoundId(), split: s, track, date, sprint, results: old ? old.results : [] }));
+        const btn = document.getElementById('lgRoundSave');
+        btn.disabled = true;
+        const saved = [];
+        try {
+            for (const r of rounds) { await dbWrite('PUT', `settings/league/rounds/${r.id}`, roundPayload(r)); saved.push(r); }
+            resetRoundForm();
+        } catch { alert('❌ Błąd zapisu wyścigu do bazy.'); }
+        btn.disabled = false;
+        replaceRounds(saved);
+    }
+    async function deleteRound(id) {
+        const r = league.rounds.find(x => x.id === id);
+        if (!r || !confirm(`Usunąć wyścig: ${roundLabel(r)}?${r.results.length ? '\nUsunięte zostaną też jego wyniki.' : ''}`)) return;
+        try { await dbWrite('DELETE', `settings/league/rounds/${id}`); }
+        catch { alert('❌ Nie udało się usunąć wyścigu.'); return; }
+        if (editingRoundId === id) resetRoundForm();
+        if (resultsRoundId === id) closeResultsEditor();
+        replaceRounds([], id);
+    }
+    function renderRoundList() {
+        const box = document.getElementById('lgRoundList');
+        box.replaceChildren(league.rounds.length ? h('ul', { class: 'lg-list' }, league.rounds.map(r => h('li', {},
+            h('span', {}, `${r.results.length ? '✅ ' : ''}${roundLabel(r)}`),
+            h('span', { class: 'lg-actions' },
+                adminBtn('🏆 Wyniki', () => openResultsEditor(r.id), 'btn-mini'),
+                adminBtn('✏️', () => editRound(r.id), 'btn-mini btn-ghost'),
+                adminBtn('Usuń', () => deleteRound(r.id), 'btn-mini btn-danger')))))
+            : h('p', { class: 'lg-note' }, 'Nie ma jeszcze żadnych wyścigów.'));
+    }
+
+    // ---------- wyniki ----------
+    function closeResultsEditor() { resultsRoundId = null; document.getElementById('lgResultsEditor').replaceChildren(); }
+    function openResultsEditor(id) {
+        const round = league.rounds.find(r => r.id === id);
+        if (!round) return;
+        resultsRoundId = id;
+        const saved = new Map(round.results.map(r => [r.id, r]));
+        const current = globalDriversList.filter(d => splitOf(d) === round.split)
+            .sort((a, b) => (a.driverStatus === 'Główny' ? 0 : 1) - (b.driverStatus === 'Główny' ? 0 : 1));
+        const entries = current.map(d => ({ id: d.id, name: publicName(d), team: d.team || '', saved: saved.get(d.id) }));
+        // Wyniki kierowców, których nie ma już w tym splicie, nie mogą zniknąć przy ponownym zapisie.
+        round.results.filter(r => !current.some(d => d.id === r.id)).forEach(r => entries.push({ id: r.id, name: r.name, team: r.team, saved: r }));
+
+        const rows = entries.map(e => {
+            const s = e.saved;
+            const team = s ? s.team : e.team;
+            const teamOptions = [['', '—'], ...league.config.teams.map(t => [t, t])];
+            if (team && !league.config.teams.includes(team)) teamOptions.push([team, team]);
+            const tr = h('tr', { 'data-id': e.id, 'data-name': s ? s.name : e.name },
+                h('td', {}, e.name),
+                h('td', {}, h('input', { type: 'number', class: 'lg-num lg-r-pos', min: '1', max: '99', inputmode: 'numeric', value: s && s.pos ? s.pos : '', 'aria-label': `Pozycja: ${e.name}` })),
+                h('td', {}, selectEl({ class: 'lg-mini-select lg-r-status', 'aria-label': `Status: ${e.name}` }, [['', 'nie startował / pomiń'], ['FIN', 'ukończył'], ['DNF', 'DNF'], ['DNS', 'DNS'], ['DSQ', 'DSQ']], s ? s.status : '')),
+                h('td', {}, selectEl({ class: 'lg-mini-select lg-r-team', 'aria-label': `Zespół: ${e.name}` }, teamOptions, team)),
+                h('td', {}, h('input', { type: 'radio', name: 'lgFastest', class: 'lg-r-fl', 'aria-label': `Najszybsze okrążenie: ${e.name}` })),
+                h('td', {}, h('input', { type: 'number', class: 'lg-num lg-r-pen', min: '0', step: '1', value: s && s.pen ? s.pen : '', placeholder: '0', 'aria-label': `Kara punktowa: ${e.name}` })));
+            if (s && s.fl) tr.querySelector('.lg-r-fl').checked = true;
+            tr.querySelector('.lg-r-pos').addEventListener('input', ev => {
+                const st = tr.querySelector('.lg-r-status');
+                if (ev.target.value && !st.value) st.value = 'FIN';
+            });
+            return tr;
+        });
+
+        const box = document.getElementById('lgResultsEditor');
+        box.replaceChildren(
+            h('h4', {}, `🏆 Wyniki: ${roundLabel(round)}`),
+            entries.length ? h('div', { class: 'admin-table-wrapper' }, h('table', { class: 'lg-table' },
+                h('thead', {}, h('tr', {}, ['Kierowca', 'Pozycja', 'Status', 'Zespół', '⏱', 'Kara (pkt)'].map(x => h('th', {}, x)))),
+                h('tbody', {}, rows))) : h('p', { class: 'lg-note' }, 'W tym splicie nie ma kierowców.'),
+            h('div', { class: 'lg-actions' },
+                adminBtn('💾 Zapisz wyniki', () => saveResults(false)),
+                adminBtn('Odznacz ⏱', () => box.querySelectorAll('.lg-r-fl').forEach(x => { x.checked = false; }), 'btn-ghost'),
+                round.results.length ? adminBtn('📣 Wyślij na Discorda', () => {
+                    const saved = league.rounds.find(r => r.id === id);
+                    if (confirm('Wysłać ZAPISANE wyniki i TOP 10 na kanał ogłoszeń?')) postToAnnouncements(`🏁 Wyniki — ${saved.split}: ${saved.track}${saved.sprint ? ' (Sprint)' : ''}`, resultsText(saved));
+                }, 'btn-ghost') : null,
+                round.results.length ? adminBtn('Usuń wyniki', () => saveResults(true), 'btn-danger') : null,
+                adminBtn('Zamknij', closeResultsEditor, 'btn-ghost')));
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    function readResultRows(rows) {
+        const results = [], used = new Set();
+        for (const tr of rows) {
+            const name = tr.dataset.name;
+            const posRaw = tr.querySelector('.lg-r-pos').value.trim();
+            const pen = Number(tr.querySelector('.lg-r-pen').value || 0);
+            let status = tr.querySelector('.lg-r-status').value;
+            const fl = tr.querySelector('.lg-r-fl').checked;
+            if (!status && !posRaw) {
+                if (pen || fl) return { error: `${name}: wybierz status albo wpisz pozycję (jest kara lub ⏱).` };
+                continue;
+            }
+            status = status || 'FIN';
+            const pos = status === 'FIN' ? Number(posRaw) : 0;
+            if (status === 'FIN' && !(Number.isInteger(pos) && pos >= 1 && pos <= 99)) return { error: `${name}: podaj pozycję od 1 do 99.` };
+            if (pos && used.has(pos)) return { error: `Pozycja ${pos} została wpisana dwa razy.` };
+            if (pos) used.add(pos);
+            if (!(pen >= 0)) return { error: `${name}: kara nie może być ujemna.` };
+            results.push({ id: tr.dataset.id, name, team: tr.querySelector('.lg-r-team').value, pos, status, fl, pen });
+        }
+        return { results };
+    }
+    async function saveResults(clear) {
+        const id = resultsRoundId;
+        const round = league.rounds.find(r => r.id === id);
+        if (!round) return;
+        let results = [];
+        if (clear) { if (!confirm('Usunąć wyniki tego wyścigu?')) return; }
+        else {
+            const read = readResultRows(document.querySelectorAll('#lgResultsEditor tbody tr'));
+            if (read.error) { alert(`❌ ${read.error}`); return; }
+            if (!read.results.length) { alert('Nie wpisano żadnych wyników.'); return; }
+            results = read.results;
+        }
+        const next = { ...round, results };
+        try { await dbWrite('PUT', `settings/league/rounds/${id}`, roundPayload(next)); }
+        catch { alert('❌ Błąd zapisu wyników. Wpisane dane zostały w formularzu.'); return; }
+        replaceRounds([next]);
+        openResultsEditor(id);
+        alert(clear ? '✅ Wyniki usunięte.' : '✅ Wyniki zapisane — klasyfikacja przeliczona.');
+    }
+
+    // ---------- ustawienia ligi ----------
+    function fillLeagueConfigForm() {
+        const c = league.config;
+        document.getElementById('lgShowLineup').checked = c.showLineup;
+        document.getElementById('lgPoints').value = c.points;
+        document.getElementById('lgSprintPoints').value = c.sprintPoints;
+        document.getElementById('lgFlBonus').value = c.flBonus;
+        document.getElementById('lgTeamList').value = c.teams.join('\n');
+        document.getElementById('lgRulesPl').value = c.rulesPl;
+        document.getElementById('lgRulesEn').value = c.rulesEn;
+        document.getElementById('lgRulesUrl').value = c.rulesUrl;
+    }
+    async function saveLeagueConfig() {
+        if (!leagueLoaded) { await reloadLeagueForAdmin(); return; }
+        const val = id => document.getElementById(id).value.trim();
+        const url = val('lgRulesUrl');
+        if (url && !/^https:\/\/\S+$/.test(url)) { alert('Link do regulaminu musi zaczynać się od https://'); return; }
+        if (!parsePoints(val('lgPoints')).length || !parsePoints(val('lgSprintPoints')).length) { alert('Podaj punktację jako liczby po przecinku, np. 25,18,15'); return; }
+        const config = {
+            showLineup: document.getElementById('lgShowLineup').checked,
+            points: parsePoints(val('lgPoints')).join(','),
+            sprintPoints: parsePoints(val('lgSprintPoints')).join(','),
+            flBonus: Math.max(0, Number(val('lgFlBonus')) || 0),
+            teams: [...new Set(val('lgTeamList').split('\n').map(x => x.trim()).filter(Boolean))],
+            rulesPl: val('lgRulesPl'), rulesEn: val('lgRulesEn'), rulesUrl: url
+        };
+        try { await dbWrite('PUT', 'settings/league/config', config); }
+        catch { alert('❌ Błąd zapisu ustawień ligi.'); return; }
+        league = normalizeLeague({ config, rounds: Object.fromEntries(league.rounds.map(r => [r.id, roundPayload(r)])) });
+        fillLeagueConfigForm();
+        renderLeagueNav();
+        renderTeams();
+        alert('✅ Ustawienia ligi zapisane.');
+    }
+    // Gdy dane ligi nie wczytały się przy starcie: najpierw wczytaj, żeby nie nadpisać ich pustymi.
+    async function reloadLeagueForAdmin() {
+        if (await loadLeague()) {
+            renderRoundList();
+            fillLeagueConfigForm();
+            renderTeams();
+            alert('Dane ligi właśnie się wczytały — sprawdź formularz i zapisz ponownie.');
+        } else alert('❌ Nie można wczytać danych ligi, więc zapis jest zablokowany. Sprawdź połączenie.');
+        return false;
+    }
+
+    function initAdminTools() {
+        document.getElementById('lgCsvBtn').addEventListener('click', () => downloadFile(`klw-kierowcy_${fileStamp()}.csv`, buildCSV(globalDriversList), 'text/csv;charset=utf-8'));
+        document.getElementById('lgBackupBtn').addEventListener('click', () => downloadBackup().catch(() => alert('❌ Nie udało się pobrać danych z bazy.')));
+        const fileInput = document.getElementById('lgRestoreFile');
+        document.getElementById('lgRestoreBtn').addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', async () => {
+            if (fileInput.files[0]) await restoreBackup(fileInput.files[0], document.getElementById('lgRestoreSettings').checked);
+            fileInput.value = '';
+        });
+        document.getElementById('lgRoundSave').addEventListener('click', saveRound);
+        document.getElementById('lgRoundCancel').addEventListener('click', resetRoundForm);
+        document.getElementById('lgConfigSave').addEventListener('click', saveLeagueConfig);
+    }
+
+    // =====================================================================
+    //  PODPIĘCIE DO ISTNIEJĄCEJ STRONY
+    // =====================================================================
+    // Panel admina i lista startowa odświeżają się razem ze statystykami.
+    const baseCalculateDashboardStats = calculateDashboardStats;
+    calculateDashboardStats = function () {
+        baseCalculateDashboardStats();
+        renderAdminLiveTools();
+        scheduleSync();
+        if (leagueView === 'lista') renderLeagueView();
+    };
+    // Edytor strony działa tylko na widoku zapisów.
+    const baseEnterPageEditMode = enterPageEditMode;
+    enterPageEditMode = function () {
+        showLeagueView('zapisy');
+        baseEnterPageEditMode();
+    };
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        initSignupDraft();
+        initAdminTools();
+        document.getElementById('lgRulesLink').addEventListener('click', () => { showLeagueView('regulamin', true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+        document.getElementById('langToggleBtn').addEventListener('click', () => { renderLeagueNav(); renderLeagueView(); });
+        window.addEventListener('hashchange', () => {
+            if (!pageEditMode) showLeagueView((location.hash || '').slice(1).toLowerCase());
+        });
+        const wanted = (location.hash || '').slice(1).toLowerCase();
+        await loadLeague();
+        renderRoundList();
+        fillLeagueConfigForm();
+        renderAdminLiveTools();
+        if (wanted && !pageEditMode) showLeagueView(wanted);
+        // Odliczanie do następnego wyścigu.
+        setInterval(() => { if (leagueView === 'kalendarz' && !document.hidden) renderLeagueView(); }, 60000);
+    });
+</script>
+
+<script>
+    // =====================================================================
+    //  BEZPIECZEŃSTWO — logowanie admina (Firebase Authentication) i rozdzielone dane
+    //  O tym, kto co może, decydują reguły bazy (database.rules.json), nie ta strona.
+    //  Prywatne:  drivers, private, notify, messageIds
+    //  Publiczne: settings, public/counts (liczba zajętych foteli), public/entries (tylko
+    //             przy włączonej liście startowej), pojedyncze wpisy index/* (czy nick jest zajęty)
+    // =====================================================================
+    const SESSION_KEY = 'klwAdminSession';
+    const isAdmin = () => !!adminSession;
+
+    // ---------- sesja ----------
+    async function refreshSession(refreshToken) {
+        const res = await fetch(`https://securetoken.googleapis.com/v1/token?key=${FIREBASE_API_KEY}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: refreshToken }).toString()
+        });
+        if (!res.ok) { const err = new Error('refresh'); err.status = res.status; throw err; }
+        const data = await res.json();
+        return { idToken: data.id_token, refreshToken: data.refresh_token, uid: data.user_id, expiresAt: Date.now() + Number(data.expires_in) * 1000 };
+    }
+    function storeSession(session) {
+        adminSession = session;
+        try {
+            if (session) sessionStorage.setItem(SESSION_KEY, session.refreshToken);
+            else sessionStorage.removeItem(SESSION_KEY);
+        } catch {}
+    }
+    async function hasAdminRights(session) {
+        const res = await fetch(`${firebaseBaseUrl}admins/${session.uid}.json?auth=${encodeURIComponent(session.idToken)}`, { cache: 'no-store' });
+        return res.ok && (await res.json()) === true;
+    }
+    let sessionPromise = null;
+    // Przywraca logowanie po odświeżeniu karty (sesja znika po jej zamknięciu).
+    function sessionReady() {
+        if (!sessionPromise) sessionPromise = (async () => {
+            let token = null;
+            try { token = sessionStorage.getItem(SESSION_KEY); } catch {}
+            if (!token || !FIREBASE_API_KEY) return;
+            try {
+                const session = await refreshSession(token);
+                if (await hasAdminRights(session)) storeSession(session);
+                else storeSession(null);
+            } catch (err) { console.warn('Nie udało się przywrócić sesji', err); }
+        })();
+        return sessionPromise;
+    }
+    let refreshing = null;
+    async function adminToken() {
+        if (adminSession.expiresAt - Date.now() > 60000) return adminSession.idToken;
+        if (!refreshing) refreshing = refreshSession(adminSession.refreshToken)
+            .then(s => storeSession(s))
+            .catch(err => {
+                if (err.status === 400 || err.status === 401 || err.status === 403) {
+                    storeSession(null);
+                    alert('Sesja admina wygasła — zaloguj się ponownie.');
+                    location.reload();
+                }
+                throw err;
+            })
+            .finally(() => { refreshing = null; });
+        await refreshing;
+        return adminSession.idToken;
+    }
+    // Wszystkie żądania panelu: po zalogowaniu z tokenem. Nieudany zapis zawsze rzuca błąd.
+    async function dbFetch(url, options = {}) {
+        let target = url;
+        if (isAdmin()) target += `${url.includes('?') ? '&' : '?'}auth=${encodeURIComponent(await adminToken())}`;
+        const res = await fetch(target, options);
+        if (options.method && options.method !== 'GET' && !res.ok) throw new Error(`HTTP ${res.status}`);
+        return res;
+    }
+    // Zapytania odwiedzającego zawsze bez tokenu — także gdy admin testuje formularz.
+    async function publicGet(path) {
+        const res = await fetch(`${firebaseBaseUrl}${path}.json`, { cache: 'no-store' });
+        if (!res.ok) { const err = new Error(`Odczyt ${path}: HTTP ${res.status}`); err.status = res.status; throw err; }
+        return res.json();
+    }
+
+    // ---------- okno logowania ----------
+    const AUTH_ERRORS = {
+        INVALID_LOGIN_CREDENTIALS: 'Błędne hasło.', EMAIL_NOT_FOUND: 'Błędne hasło.', INVALID_PASSWORD: 'Błędne hasło.',
+        INVALID_EMAIL: 'Nieprawidłowy ADMIN_LOGIN w konfiguracji strony.', USER_DISABLED: 'To konto jest wyłączone.',
+        TOO_MANY_ATTEMPTS_TRY_LATER: 'Za dużo prób. Odczekaj chwilę i spróbuj ponownie.',
+        OPERATION_NOT_ALLOWED: 'W Firebase nie włączono metody logowania „Email/Password”.'
+    };
+    function openLogin() {
+        document.getElementById('loginError').textContent = FIREBASE_API_KEY ? '' : 'Logowanie nie jest skonfigurowane: uzupełnij FIREBASE_API_KEY w pliku strony (zobacz INSTRUKCJA.md).';
+        document.getElementById('loginSubmit').disabled = !FIREBASE_API_KEY;
+        document.getElementById('loginOverlay').classList.add('visible');
+        setTimeout(() => document.getElementById('loginPassword').focus(), 50);
+    }
+    function closeLogin() {
+        document.getElementById('loginOverlay').classList.remove('visible');
+        document.getElementById('loginPassword').value = '';
+    }
+    async function signIn(password) {
+        const res = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${FIREBASE_API_KEY}`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ADMIN_LOGIN, password, returnSecureToken: true })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            const code = String((data.error && data.error.message) || '').split(' ')[0];
+            throw new Error(AUTH_ERRORS[code] || `Logowanie nieudane (${code || res.status}).`);
+        }
+        const session = { idToken: data.idToken, refreshToken: data.refreshToken, uid: data.localId, expiresAt: Date.now() + Number(data.expiresIn) * 1000 };
+        if (!(await hasAdminRights(session))) throw new Error(`To konto nie ma uprawnień admina. W bazie ustaw admins/${session.uid} = true.`);
+        storeSession(session);
+        sessionPromise = Promise.resolve();
+    }
+    async function submitLogin(e) {
+        e.preventDefault();
+        const button = document.getElementById('loginSubmit');
+        const error = document.getElementById('loginError');
+        button.disabled = true;
+        error.textContent = 'Logowanie…';
+        try {
+            await signIn(document.getElementById('loginPassword').value);
+            closeLogin();
+            await loadAdminData();
+            showAdminPanel();
+        } catch (err) {
+            error.textContent = err instanceof TypeError ? 'Brak połączenia — sprawdź internet.' : err.message;
+        }
+        button.disabled = false;
+    }
+    function logoutAdmin() {
+        storeSession(null);
+        location.hash = '';
+        location.reload();
+    }
+    function showAdminPanel() {
+        const panel = document.getElementById('adminPanel');
+        panel.style.display = 'block';
+        document.querySelector('.container').classList.add('admin-wide');
+        renderMigrationBox();
+        filterAdminTable();
+        calculateDashboardStats();
+        panel.scrollIntoView({ behavior: 'smooth' });
+    }
+    async function loadAdminData() {
+        await fetchDriversFromFirebase();
+        await loadWebhooks();
+        await loadLeague();
+        renderRoundList();
+        fillLeagueConfigForm();
+        await refreshSchemaState();
+        renderMigrationBox();
+        if (schemaState === 'ready') await runSync();
+    }
+
+    // ---------- dane widoczne dla odwiedzających ----------
+    function setPublicCounts(counts) {
+        SPLITS.forEach(split => { publicCounts[split] = Number(counts && counts[SPLIT_KEY[split]] && counts[SPLIT_KEY[split]].main) || 0; });
+    }
+    async function refreshSchemaState() {
+        try { schemaState = (await publicGet('public/schema')) === 2 ? 'ready' : 'missing'; }
+        catch { schemaState = 'unknown'; }
+    }
+    async function loadPublicData() {
+        await refreshSchemaState();
+        try { setPublicCounts(await publicGet('public/counts')); }
+        catch (err) { console.warn(err); }
+        await refreshLineupData();
+    }
+    // Lista startowa jest czytelna tylko, gdy admin ją włączył (pilnują tego reguły bazy).
+    async function refreshLineupData() {
+        if (!league.config.showLineup || isAdmin()) return;
+        try { publicEntries = Object.values((await publicGet('public/entries')) || {}); }
+        catch (err) { console.warn(err); publicEntries = []; }
+        if (leagueView === 'lista') { pickLeagueSplit('lista'); renderLeagueView(); }
+    }
+    function toEntry(d) {
+        const tag = (d.gamertag || '').trim();
+        const first = (d.firstname || '').trim(), last = (d.lastname || '').trim();
+        const name = tag || (first ? `${first}${last ? ' ' + last[0] + '.' : ''}` : 'Kierowca');
+        const entry = {
+            split: splitOf(d), role: String(d.driverStatus || ''), name: name.slice(0, 80),
+            platform: String(d.platform || '').slice(0, 100), device: String(d.device || '').slice(0, 100), order: Number(d.order) || 0
+        };
+        if (d.team) entry.team = d.team;
+        return entry;
+    }
+    function lineupList() {
+        const list = driversAreFull ? globalDriversList.map(toEntry) : publicEntries.slice().sort((a, b) => a.order - b.order);
+        return list.filter(x => SPLITS.includes(x.split));
+    }
+
+    // ---------- nowe zgłoszenie ----------
+    // Klucz indeksu gamertagu — reguły bazy liczą go identycznie.
+    const gamerKey = tag => tag.toLowerCase().replace(/[.#$\[\]\/]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+    function newDriverId() {
+        const abc = '-ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz0123456789';
+        return '-' + [...crypto.getRandomValues(new Uint8Array(19))].map(n => abc[n % abc.length]).join('');
+    }
+    class SignupError extends Error {
+        constructor(code) { super(code); this.code = code; }
+    }
+    // Jeden zapis obejmuje zgłoszenie, rezerwację nicku i Discord ID oraz zajęcie fotela.
+    // Baza przyjmuje całość albo nic, więc dwie osoby nie dostaną tego samego miejsca.
+    async function submitSignup(driver) {
+        const split = driver.split, sk = SPLIT_KEY[split];
+        const isMain = driver.driverStatus === 'Główny';
+        const key = driver.gamertag ? gamerKey(driver.gamertag) : '';
+        for (let attempt = 0; attempt < 6; attempt++) {
+            const [dupDiscord, dupTag, counts] = await Promise.all([
+                driver.discordTag ? publicGet(`index/discord/${driver.discordTag}`) : null,
+                key ? publicGet(`index/gamertag/${encodeURIComponent(key)}`) : null,
+                publicGet('public/counts')
+            ]);
+            if (dupTag) throw new SignupError('errGamer');
+            if (dupDiscord) throw new SignupError('errDiscord');
+            setPublicCounts(counts);
+            const taken = publicCounts[split];
+            if (isMain && !isUnlimited(split) && taken >= seatsFor(split)) throw new SignupError('infoFull');
+
+            const id = newDriverId();
+            const entry = toEntry(driver);
+            delete entry.team;
+            const patch = {
+                [`drivers/${id}`]: { ...driver, createdAt: { '.sv': 'timestamp' } },
+                [`public/entries/${id}`]: entry
+            };
+            if (driver.discordTag) patch[`index/discord/${driver.discordTag}`] = id;
+            if (key) patch[`index/gamertag/${key}`] = id;
+            if (isMain) patch[`public/counts/${sk}`] = { main: taken + 1, last: id };
+
+            const res = await fetch(`${firebaseBaseUrl}.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+            if (res.ok) return { name: id };
+            if (res.status !== 401 && res.status !== 403) throw new SignupError('errConnection');
+            // Odmowa: najczęściej ktoś zapisał się w tej samej chwili — czytamy stan i próbujemy ponownie.
+            await new Promise(r => setTimeout(r, 100 + Math.random() * 400));
+        }
+        throw new SignupError('errRejected');
+    }
+    function signupErrorText(err, split) {
+        const t = langData[currentLang];
+        if (err && err.code === 'infoFull') return fillText(splitState(split).reserve ? t.infoFull : t.infoFullNoReserve, { split, max: seatsFor(split) });
+        return (err && t[err.code]) || t.errConnection;
+    }
+    // Webhook nie jest znany stronie odwiedzającego — wiadomość wysyła pośrednik (discord-worker.js).
+    async function notifyNewSignup(id, d) {
+        if (!DISCORD_WORKER_URL) return;
+        const extra = allCustomFields().map(f => ({ name: f.pl, value: formatCustomValue(f, (d.extra || {})[f.id]) })).filter(x => x.value);
+        const { firstname, lastname, gamertag, discordTag, platform, device, asysty, driverStatus, split, reserveWantsMain } = d;
+        try {
+            const res = await fetch(`${DISCORD_WORKER_URL.replace(/\/+$/, '')}/signup`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
+                body: JSON.stringify({ id, firstname, lastname, birthdate: birthdateLabel(d.birthdate), gamertag, gamerKey: gamertag ? gamerKey(gamertag) : '', discordTag, platform, device, asysty, driverStatus, split, reserveWantsMain, extra })
+            });
+            if (!res.ok) console.warn('Pośrednik Discord odpowiedział', res.status);
+        } catch (err) { console.warn('Pośrednik Discord niedostępny', err); }
+    }
+
+    // ---------- synchronizacja danych publicznych (robi ją tylko admin) ----------
+    // Firebase potrafi zwrócić obiekt z kluczami liczbowymi jako tablicę.
+    const asMap = v => Array.isArray(v) ? Object.fromEntries(v.map((x, i) => [String(i), x]).filter(([, x]) => x != null)) : (v || {});
+    const stable = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(n => [n, x[n]])) : x);
+
+    function diffPublicData(rawDrivers, current) {
+        const list = Object.entries(asMap(rawDrivers))
+            .filter(([, d]) => d && typeof d === 'object' && typeof d.gamertag === 'string')
+            .map(([id, d]) => ({ id, ...d }));
+        sortDriversByOrder(list);
+        const patch = {};
+
+        const wantedIndex = { discord: new Map(), gamertag: new Map() }; // klucz → [id kierowców]
+        const own = (type, key, id) => wantedIndex[type].set(key, [...(wantedIndex[type].get(key) || []), id]);
+        list.forEach(d => {
+            if (/^\d{17,20}$/.test(d.discordTag || '')) own('discord', d.discordTag, d.id);
+            const tag = (d.gamertag || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
+            if (tag && tag.length <= 64) own('gamertag', gamerKey(tag), d.id);
+        });
+        ['discord', 'gamertag'].forEach(type => {
+            const have = asMap(asMap(current.index)[type]);
+            wantedIndex[type].forEach((ids, key) => { if (!ids.includes(have[key])) patch[`index/${type}/${key}`] = ids[0]; });
+            Object.keys(have).forEach(key => { if (!wantedIndex[type].has(key)) patch[`index/${type}/${key}`] = null; });
+        });
+
+        SPLITS.forEach(split => {
+            const sk = SPLIT_KEY[split];
+            const main = list.filter(d => d.driverStatus === 'Główny' && d.split === split).length;
+            const have = asMap(current.counts)[sk];
+            if (!have || have.main !== main || !have.last) patch[`public/counts/${sk}`] = { main, last: '-' };
+        });
+
+        const entries = asMap(current.entries);
+        const wanted = new Set();
+        list.forEach(d => {
+            if (!SPLITS.includes(splitOf(d))) return;
+            wanted.add(d.id);
+            const entry = toEntry(d);
+            if (stable(entries[d.id]) !== stable(entry)) patch[`public/entries/${d.id}`] = entry;
+        });
+        Object.keys(entries).forEach(id => { if (!wanted.has(id)) patch[`public/entries/${id}`] = null; });
+        return patch;
+    }
+    async function syncPublicData() {
+        for (let pass = 0; pass < 4; pass++) {
+            // Kolejność ma znaczenie: najpierw dane publiczne, potem kierowcy — świeże zgłoszenie nie zostanie skasowane.
+            const [counts, index, entries] = await Promise.all(['public/counts', 'index', 'public/entries'].map(fetchStrict));
+            const patch = diffPublicData(await fetchStrict('drivers'), { counts, index, entries });
+            if (!Object.keys(patch).length) return;
+            await dbWrite('PATCH', '', patch);
+        }
+        throw new Error('Dane publiczne ciągle się zmieniają');
+    }
+    let syncChain = Promise.resolve();
+    let syncTimer = null;
+    function runSync() {
+        clearTimeout(syncTimer);
+        const status = document.getElementById('syncStatus');
+        syncChain = syncChain.then(syncPublicData)
+            .then(() => { status.textContent = ''; })
+            .catch(err => {
+                console.warn(err);
+                status.textContent = '⚠️ Nie udało się odświeżyć liczników i listy publicznej. Odśwież stronę, żeby spróbować ponownie.';
+            });
+        return syncChain;
+    }
+    function scheduleSync() {
+        if (!isAdmin() || schemaState !== 'ready') return;
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(runSync, 500);
+    }
+
+    // ---------- jednorazowa migracja ----------
+    // Reguły bazy potrzebują jawnych przełączników, liczb miejsc i terminów jako liczb.
+    async function ensureServerSettings() {
+        const keys = ['split1Enabled', 'split1ReserveEnabled', 'split2Enabled', 'split2ReserveEnabled', 'reserveEnabled', 'split1Seats', 'split2Seats', 'unlockDate', 'lockDate', 'pageCustom'];
+        const values = await Promise.all(keys.map(k => fetchStrict(`settings/${k}`)));
+        const v = Object.fromEntries(keys.map((k, i) => [k, values[i]]));
+        const next = sectionsFromValues(v.split1Enabled, v.split1ReserveEnabled, v.split2Enabled, v.split2ReserveEnabled, v.reserveEnabled);
+        const seats = x => { const n = parseInt(x, 10); return n >= 0 && n <= 99 ? n : DEFAULT_MAIN_SEATS; };
+        const time = x => x && !isNaN(Date.parse(x)) ? Date.parse(x) : null;
+        const patch = {
+            split1Enabled: next.split1Main, split1ReserveEnabled: next.split1Reserve,
+            split2Enabled: next.split2Main, split2ReserveEnabled: next.split2Reserve,
+            split1Seats: seats(v.split1Seats), split2Seats: seats(v.split2Seats),
+            unlockAt: time(v.unlockDate), lockAt: time(v.lockDate)
+        };
+        if (v.pageCustom && !v.pageCustom.splits) patch['pageCustom/splits'] = normalizeSplits(v.pageCustom);
+        await dbWrite('PATCH', 'settings', patch);
+    }
+    async function moveWebhooks() {
+        const [old, current] = await Promise.all(['settings/discordWebhooks', 'private/discordWebhooks'].map(fetchStrict));
+        if (!old) return;
+        for (const kind of Object.keys(WEBHOOKS)) {
+            if (!(current && current[kind]) && WEBHOOK_RE.test(old[kind] || '')) await dbWrite('PUT', `private/discordWebhooks/${kind}`, old[kind]);
+        }
+        await dbWrite('DELETE', 'settings/discordWebhooks');
+    }
+    function renderMigrationBox() {
+        document.getElementById('migrationBox').hidden = !(isAdmin() && schemaState === 'missing');
+    }
+    async function runMigration() {
+        if (!confirm('Uruchomić migrację bazy?\nNajpierw pobierze się kopia zapasowa. Istniejące zgłoszenia nie są usuwane ani zmieniane.')) return;
+        const button = document.getElementById('migrationBtn');
+        button.disabled = true;
+        try { await downloadBackup('przed-migracja'); }
+        catch { alert('❌ Nie udało się zrobić kopii zapasowej — migracja przerwana, nic nie zmieniono.'); button.disabled = false; return; }
+        try {
+            await ensureServerSettings();
+            await moveWebhooks();
+            await syncPublicData();
+            await dbWrite('PUT', 'public/schema', 2); // dopiero teraz formularz się otwiera
+            alert('✅ Migracja zakończona. Strona odświeży się.');
+            location.reload();
+        } catch (err) {
+            console.warn(err);
+            alert('❌ Migracja przerwana. Zapisy pozostają zamknięte, a migrację można bezpiecznie uruchomić ponownie. Sprawdź połączenie i reguły bazy.');
+            button.disabled = false;
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('loginForm').addEventListener('submit', submitLogin);
+        document.getElementById('loginCancel').addEventListener('click', closeLogin);
+        document.getElementById('loginOverlay').addEventListener('mousedown', e => { if (e.target.id === 'loginOverlay') closeLogin(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLogin(); });
+        document.getElementById('logoutBtn').addEventListener('click', logoutAdmin);
+        document.getElementById('migrationBtn').addEventListener('click', runMigration);
     });
 </script>
 
