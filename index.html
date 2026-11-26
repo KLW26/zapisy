@@ -4172,8 +4172,10 @@
         return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Nie udało się utworzyć grafiki')), 'image/png'));
     }
 
-    async function sendDiscordNotification(driverId, driverStatus, gamertag, discordTag, firstname, lastname, platform, device, asysty, reserveWantsMain, isEdit = false, existingMessageId = null, driverSplit = "Split 2", birthdate = "", extra = {}) {
-        if (!webhookUrl) return;
+    // Treść karty zgłoszenia — wspólna dla panelu admina i formularza.
+    function signupCard(d, isEdit) {
+        const { driverStatus, gamertag, discordTag, firstname, lastname, platform, device, asysty, reserveWantsMain, birthdate, extra } = d;
+        const driverSplit = d.split;
         // Własne rubryki jako dodatkowe kafelki na grafice.
         const customTiles = allCustomFields().map(f => ({
             label: f.pl,
@@ -4184,7 +4186,7 @@
         const splitColor = driverSplit === "Split 1" ? '#e10600' : driverSplit === "Split 2" ? '#1e6bff' : '#8b8f98';
         const nick = driverLabel({ gamertag, firstname, lastname, discordTag });
         const card = {
-            color: isReserve ? '#f59e0b' : splitColor,
+            color: splitColor,
             status: isEdit ? 'Zgłoszenie zaktualizowane' : 'Nowe zgłoszenie',
             nick,
             name: `${firstname || ''} ${lastname || ''}`.trim(),
@@ -4202,6 +4204,13 @@
             ],
             footer: `${isEdit ? 'Panel admina' : 'Formularz zgłoszeniowy'}  •  ${new Date().toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' })}`
         };
+        return card;
+    }
+
+    async function sendDiscordNotification(driverId, driverStatus, gamertag, discordTag, firstname, lastname, platform, device, asysty, reserveWantsMain, isEdit = false, existingMessageId = null, driverSplit = "Split 2", birthdate = "", extra = {}) {
+        if (!webhookUrl) return;
+        const card = signupCard({ driverStatus, gamertag, discordTag, firstname, lastname, platform, device, asysty, reserveWantsMain, birthdate, extra, split: driverSplit }, isEdit);
+        const nick = card.nick;
         let image;
         try { image = await renderSignupCard(card); }
         catch (err) { console.warn('Discord: błąd tworzenia grafiki', err); return; }
@@ -4215,14 +4224,16 @@
         }));
         message.append('files[0]', image, 'zgloszenie.png');
 
+        let posted = false;
         try {
             // Edycja wiadomości nie powiadamia, dlatego zawsze wysyłamy nową, a poprzednią potem usuwamy.
             // ID nowej zapisujemy w Firebase, żeby przy następnej zmianie wiedzieć, którą usunąć.
             const res = await fetch(`${webhookUrl}?wait=true`, { method: 'POST', body: message });
             if (!res.ok) {
                 console.warn('Discord odrzucił powiadomienie o zgłoszeniu:', res.status, await res.text().catch(() => ''));
-                return; // stara wiadomość zostaje
+                return false; // stara wiadomość zostaje
             }
+            posted = true;
             const msg = await res.json().catch(() => null);
             if (msg && msg.id && existingMessageId && existingMessageId !== msg.id) {
                 try {
@@ -4238,6 +4249,7 @@
         } catch (err) {
             console.warn('Discord: błąd połączenia', err);
         }
+        return posted;
     }
 
     async function clearAllDrivers() {
@@ -7154,6 +7166,7 @@
             closeLogin();
             await loadAdminData();
             showAdminPanel();
+            autoNotifyTick();
         } catch (err) {
             error.textContent = err instanceof TypeError ? 'Brak połączenia — sprawdź internet.' : err.message;
         }
@@ -7274,17 +7287,89 @@
         return (err && t[err.code]) || t.errConnection;
     }
     // Webhook nie jest znany stronie odwiedzającego — wiadomość wysyła pośrednik (discord-worker.js).
+    // Pośrednik dostaje tylko ID zgłoszenia i grafikę; dane do pinga sam czyta z bazy.
     async function notifyNewSignup(id, d) {
         if (!DISCORD_WORKER_URL) return;
-        const extra = allCustomFields().map(f => ({ name: f.pl, value: formatCustomValue(f, (d.extra || {})[f.id]) })).filter(x => x.value);
-        const { firstname, lastname, gamertag, discordTag, platform, device, asysty, driverStatus, split, reserveWantsMain } = d;
         try {
-            const res = await fetch(`${DISCORD_WORKER_URL.replace(/\/+$/, '')}/signup`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(8000),
-                body: JSON.stringify({ id, firstname, lastname, birthdate: birthdateLabel(d.birthdate), gamertag, gamerKey: gamertag ? gamerKey(gamertag) : '', discordTag, platform, device, asysty, driverStatus, split, reserveWantsMain, extra })
-            });
-            if (!res.ok) console.warn('Pośrednik Discord odpowiedział', res.status);
+            const form = new FormData();
+            form.append('id', id);
+            form.append('image', await renderSignupCard(signupCard(d, false)), 'zgloszenie.png');
+            const res = await fetch(`${DISCORD_WORKER_URL.replace(/\/+$/, '')}/signup`, { method: 'POST', body: form, signal: AbortSignal.timeout(15000) });
+            if (!res.ok) console.warn('Pośrednik Discord odpowiedział', res.status, await res.text().catch(() => ''));
         } catch (err) { console.warn('Pośrednik Discord niedostępny', err); }
+    }
+
+    // ---------- automatyczne powiadomienia o nowych zgłoszeniach (bez pośrednika) ----------
+    // Wysyła je zalogowany panel admina: webhook zostaje w prywatnej części bazy.
+    const AUTO_EVERY_MS = 15000;
+    let autoRunning = false;
+    const autoFailures = {};
+    function autoStatus(text) {
+        let el = document.getElementById('autoNotifyStatus');
+        if (!el) {
+            const panel = document.getElementById('adminPanel');
+            if (!panel) return;
+            el = document.createElement('div');
+            el.id = 'autoNotifyStatus';
+            el.setAttribute('role', 'status');
+            el.style.cssText = 'margin:0 0 14px; padding:10px 14px; border:1px solid rgba(128,128,128,0.35); border-radius:10px; font-size:0.85rem;';
+            panel.prepend(el);
+        }
+        el.textContent = `🔔 Powiadomienia Discord: ${text}`;
+    }
+    async function sendPendingSignups() {
+        if (!webhookUrl) {
+            const saved = await fetchStrict('private/discordWebhooks/registrations');
+            if (typeof saved !== 'string' || !WEBHOOK_RE.test(saved)) { autoStatus('⚠️ brak webhooka zgłoszeń — wklej go w panelu i kliknij „Zapisz”.'); return; }
+            webhookUrl = saved;
+        }
+        // Przy pierwszym uruchomieniu bierzemy tylko zgłoszenia z ostatniej godziny, żeby nie pingować wszystkich dawnych.
+        let since = await fetchStrict('private/autoNotifySince');
+        if (typeof since !== 'number') {
+            since = Date.now() - 60 * 60 * 1000;
+            await dbWrite('PUT', 'private/autoNotifySince', since);
+        }
+        const [drivers, messageIds, marks] = await Promise.all(['drivers', 'messageIds', 'notify'].map(fetchStrict));
+        const all = Object.entries(asMap(drivers)).filter(([, d]) => d && typeof d === 'object');
+        const pending = all.filter(([id, d]) => typeof d.createdAt === 'number' && d.createdAt >= since
+                && !d.discordMessageId && !(messageIds || {})[id] && !(marks || {})[id])
+            .sort((a, b) => a[1].createdAt - b[1].createdAt);
+        // Nowe zgłoszenia pokazujemy od razu w tabeli, o ile admin niczego w niej właśnie nie wpisuje.
+        const unknown = pending.some(([id]) => !globalDriversList.some(x => x.id === id));
+        const typing = document.activeElement && document.activeElement.closest('#adminTableBody');
+        if (unknown && !typing) await fetchDriversFromFirebase();
+
+        for (const [id, d] of pending.slice(0, 5)) {
+            if (await fetchStrict(`notify/${id}`)) continue; // ktoś wysyła je w tej chwili
+            await dbWrite('PUT', `notify/${id}`, Date.now()); // znacznik: nie wysyłaj drugi raz
+            const sent = await sendDiscordNotification(id, d.driverStatus, d.gamertag || '', d.discordTag || '', d.firstname || '', d.lastname || '',
+                d.platform || '', d.device || '', d.asysty || '', !!d.reserveWantsMain, false, null, splitOf(d), d.birthdate || '', d.extra || {});
+            if (!sent) {
+                autoFailures[id] = (autoFailures[id] || 0) + 1;
+                // Ponawiamy najwyżej 3 razy; potem zostaje wysyłka przez edycję zgłoszenia.
+                if (autoFailures[id] < 3) await dbWrite('DELETE', `notify/${id}`);
+            }
+            else delete autoFailures[id];
+            await new Promise(r => setTimeout(r, 1200)); // limit Discorda
+        }
+        const time = new Date().toLocaleTimeString('pl-PL');
+        const broken = Object.keys(autoFailures).length; // błąd zostaje widoczny do odświeżenia strony
+        autoStatus(broken ? `⚠️ były błędy wysyłki (zgłoszeń: ${broken}). Sprawdź webhook; szczegóły: F12 → Console. (${time})`
+            : `✅ aktywne — zostaw tę kartę otwartą. Ostatnie sprawdzenie: ${time}.`);
+    }
+    async function autoNotifyTick() {
+        if (autoRunning || DISCORD_WORKER_URL) return;
+        autoRunning = true;
+        try {
+            await sessionReady();
+            if (!isAdmin()) return;
+            // Blokada sprawia, że przy kilku otwartych kartach wysyła tylko jedna naraz.
+            if (navigator.locks) await navigator.locks.request('klw-auto-notify', { ifAvailable: true }, lock => lock ? sendPendingSignups() : null);
+            else await sendPendingSignups();
+        } catch (err) {
+            console.warn('Discord: automatyczne powiadomienia', err);
+            autoStatus(`⚠️ błąd: ${err.message}`);
+        } finally { autoRunning = false; }
     }
 
     // ---------- synchronizacja danych publicznych (robi ją tylko admin) ----------
@@ -7415,6 +7500,8 @@
         document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLogin(); });
         document.getElementById('logoutBtn').addEventListener('click', logoutAdmin);
         document.getElementById('migrationBtn').addEventListener('click', runMigration);
+        setTimeout(autoNotifyTick, 3000);
+        setInterval(autoNotifyTick, AUTO_EVERY_MS);
     });
 </script>
 
