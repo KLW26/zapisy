@@ -4361,29 +4361,21 @@
         let image;
         try { image = await renderSignupCard(card); }
         catch (err) { console.warn('Discord: błąd tworzenia grafiki', err); return; }
-        let attached;
+        // Błąd odczytu zdjęć nie blokuje karty — zdjęcia zostaną dosłane przy następnym sprawdzeniu.
+        let attached = null;
         try { attached = await discordAttachments(driverId); }
-        catch (err) { console.warn('Discord: nie udało się pobrać załączników', err); return false; } // stara wiadomość zostaje
-        const { files } = attached;
-        // Wiadomość to karta zgłoszenia, załączniki (każdy w osobnej ramce z podpisem)
-        // i wzmianka, która pinguje wyłącznie tego kierowcę.
+        catch (err) { console.warn('Discord: nie udało się pobrać załączników', err); }
+        const files = attached ? attached.files : [];
+        // Pierwsza wiadomość to karta zgłoszenia i wzmianka, która pinguje wyłącznie tego kierowcę.
+        // Załączniki idą osobną wiadomością zaraz pod nią (postDiscordAttachments).
         const pingId = /^\d{17,20}$/.test(discordTag || '') ? discordTag : '';
         const message = new FormData();
         message.append('payload_json', JSON.stringify({
-            content: [pingId ? `<@${pingId}>` : '', discordAttachmentsLine(attached)].filter(Boolean).join('\n').slice(0, 2000),
+            content: [pingId ? `<@${pingId}>` : '', attached ? discordAttachmentsLine(attached) : ''].filter(Boolean).join('\n'),
             allowed_mentions: { parse: [], users: pingId ? [pingId] : [] },
-            embeds: files.map(f => ({
-                title: `📎 ${f.title}`.slice(0, 256),
-                color: parseInt(card.color.slice(1), 16),
-                image: { url: `attachment://${f.filename}` }
-            })),
-            attachments: [
-                { id: 0, filename: 'zgloszenie.png', description: `${card.status}: ${nick}`.slice(0, 1024) },
-                ...files.map((f, i) => ({ id: i + 1, filename: f.filename, description: `${f.title}: ${nick}`.slice(0, 1024) }))
-            ]
+            attachments: [{ id: 0, filename: 'zgloszenie.png', description: `${card.status}: ${nick}`.slice(0, 1024) }]
         }));
         message.append('files[0]', image, 'zgloszenie.png');
-        files.forEach((f, i) => message.append(`files[${i + 1}]`, f.blob, f.filename));
 
         let posted = false;
         try {
@@ -4402,6 +4394,8 @@
                     if (!del.ok) console.warn('Discord: nie udało się usunąć starej wiadomości', del.status);
                 } catch (err) { console.warn('Discord: nie udało się usunąć starej wiadomości', err); }
             }
+            // Rezerwacja przed zapisaniem ID karty, żeby druga karta panelu nie dosłała tych samych zdjęć.
+            if (driverId && files.length) await claimDiscordAttachments(driverId);
             if (msg && msg.id && driverId) {
                 await dbFetch(`${firebaseBaseUrl}drivers/${driverId}/discordMessageId.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(msg.id) });
                 const local = globalDriversList.find(x => x.id === driverId);
@@ -4410,6 +4404,7 @@
         } catch (err) {
             console.warn('Discord: błąd połączenia', err);
         }
+        if (posted && driverId && files.length) await postDiscordAttachments(driverId, nick, files);
         return posted;
     }
 
@@ -7592,7 +7587,80 @@
     function discordAttachmentsLine({ files, denied }) {
         if (denied) return '⚠️ Załączniki: brak dostępu do bazy (sprawdź reguły Firebase)';
         if (!files.length) return '📎 Załączniki: brak w bazie';
-        return `📎 Załączniki (${files.length}/${Object.keys(ATTACHMENTS).length}): ${files.map(f => f.title).join(', ')}`;
+        return `📎 Załączniki (${files.length}/${Object.keys(ATTACHMENTS).length}) — w wiadomości poniżej`;
+    }
+
+    // ---------- wiadomość ze zdjęciami ----------
+    // private/discordFiles/<id kierowcy> = { at, messageId } — czego już nie trzeba dosyłać.
+    // Wpis bez messageId to rezerwacja „właśnie wysyłam”; po 2 minutach uznajemy ją za porzuconą.
+    const FILES_CLAIM_MS = 2 * 60 * 1000;
+    const discordFileFailures = {};
+    async function claimDiscordAttachments(driverId) {
+        try {
+            if (!(await fetchStrict(`private/discordFiles/${driverId}/messageId`))) await dbWrite('PUT', `private/discordFiles/${driverId}`, { at: Date.now() });
+        } catch (err) { console.warn(err); }
+    }
+    // Zwykłe pliki (bez ramek embed), więc Discord pokazuje je jako galerię.
+    async function postDiscordAttachments(driverId, nick, files) {
+        const mark = `private/discordFiles/${driverId}`;
+        let previousId = null;
+        try {
+            previousId = await fetchStrict(`${mark}/messageId`);
+            if (!previousId) await dbWrite('PUT', mark, { at: Date.now() });
+            const names = files.map((f, i) => `${i + 1}_${f.filename}`);
+            const safeNick = String(nick).replace(/([\\*_~`|>\[\]])/g, '\\$1');
+            const form = new FormData();
+            form.append('payload_json', JSON.stringify({
+                content: [`📎 **${safeNick}** — załączniki:`, ...files.map((f, i) => `${i + 1}. ${f.title}`)].join('\n').slice(0, 2000),
+                allowed_mentions: { parse: [] },
+                attachments: files.map((f, i) => ({ id: i, filename: names[i], description: `${f.title}: ${nick}`.slice(0, 1024) }))
+            }));
+            files.forEach((f, i) => form.append(`files[${i}]`, f.blob, names[i]));
+            const res = await fetch(`${webhookUrl}?wait=true`, { method: 'POST', body: form });
+            if (!res.ok) throw new Error(`Discord ${res.status}: ${await res.text().catch(() => '')}`);
+            const msg = await res.json().catch(() => null);
+            await dbWrite('PUT', mark, { at: Date.now(), messageId: (msg && msg.id) || 'sent' });
+            delete discordFileFailures[driverId];
+            if (/^\d+$/.test(previousId || '') && msg && msg.id !== previousId) {
+                try { await fetch(`${webhookUrl}/messages/${previousId}`, { method: 'DELETE' }); }
+                catch (err) { console.warn('Discord: nie udało się usunąć starych zdjęć', err); }
+            }
+            return true;
+        } catch (err) {
+            console.warn('Discord: nie udało się wysłać załączników', err);
+            discordFileFailures[driverId] = (discordFileFailures[driverId] || 0) + 1;
+            // Zwalniamy rezerwację, żeby spróbować ponownie (poprzednia wiadomość ze zdjęciami, jeśli była, zostaje).
+            if (!previousId) { try { await dbWrite('DELETE', mark); } catch (e) { console.warn(e); } }
+            return false;
+        }
+    }
+
+    // Dosyła zdjęcia, które nie poszły razem z kartą (np. kartę wysłała stara wersja panelu albo był błąd).
+    // Zwraca true, gdy baza odmawia dostępu do załączników.
+    async function sendMissingAttachments(drivers, messageIds) {
+        const res = await dbFetch(`${firebaseBaseUrl}attachments.json?shallow=true`, { cache: 'no-store' });
+        if (res.status === 401 || res.status === 403) return true;
+        if (!res.ok) throw new Error(`Lista załączników: HTTP ${res.status}`);
+        const ids = Object.keys((await res.json()) || {});
+        if (!ids.length) return false;
+        const marks = (await fetchStrict('private/discordFiles')) || {};
+        const missing = ids.filter(id => {
+            const d = drivers[id], m = marks[id];
+            if (!d || !(d.discordMessageId || messageIds[id])) return false; // najpierw musi pójść karta
+            if ((discordFileFailures[id] || 0) >= 3) return false;
+            return !m || (!m.messageId && Date.now() - m.at > FILES_CLAIM_MS);
+        });
+        for (const id of missing.slice(0, 3)) {
+            let attached;
+            try { attached = await discordAttachments(id); }
+            catch (err) { console.warn(err); discordFileFailures[id] = (discordFileFailures[id] || 0) + 1; continue; }
+            if (attached.denied) return true;
+            // Nic poprawnego do wysłania — zapamiętujemy, żeby nie pobierać tego co chwilę.
+            if (!attached.files.length) { await dbWrite('PUT', `private/discordFiles/${id}`, { at: Date.now(), messageId: 'none' }); continue; }
+            await postDiscordAttachments(id, driverLabel(drivers[id]), attached.files);
+            await new Promise(r => setTimeout(r, 1200)); // limit Discorda
+        }
+        return false;
     }
 
     // ---------- podgląd w panelu admina ----------
@@ -7798,9 +7866,15 @@
             else delete autoFailures[id];
             await new Promise(r => setTimeout(r, 1200)); // limit Discorda
         }
+        let filesProblem = '';
+        try {
+            if (await sendMissingAttachments(Object.fromEntries(all), messageIds || {})) filesProblem = 'baza odmawia dostępu do załączników — sprawdź reguły Firebase.';
+        } catch (err) { console.warn('Discord: dosyłanie załączników', err); filesProblem = 'nie udało się sprawdzić załączników.'; }
+        const brokenFiles = Object.keys(discordFileFailures).length;
+        if (!filesProblem && brokenFiles) filesProblem = `nie udało się wysłać zdjęć (zgłoszeń: ${brokenFiles}). Szczegóły: F12 → Console.`;
         const time = new Date().toLocaleTimeString('pl-PL');
         const broken = Object.keys(autoFailures).length; // błąd zostaje widoczny do odświeżenia strony
-        autoStatus(broken ? `⚠️ były błędy wysyłki (zgłoszeń: ${broken}). Sprawdź webhook; szczegóły: F12 → Console. (${time})`
+        autoStatus(filesProblem && !broken ? `⚠️ ${filesProblem} (${time})` : broken ? `⚠️ były błędy wysyłki (zgłoszeń: ${broken}). Sprawdź webhook; szczegóły: F12 → Console. (${time})`
             : `✅ aktywne — zostaw tę kartę otwartą. Ostatnie sprawdzenie: ${time}.`);
     }
     async function autoNotifyTick() {
