@@ -1715,7 +1715,7 @@
 
         <div class="form-group" data-block="attachments" data-block-name="Załączniki">
             <span class="att-label" data-i18n="lblAttachments" data-part="attLabel" data-part-name="Napis">Załączniki</span>
-            <div class="att-hint" data-i18n="attHint" data-part="attHintText" data-part-name="Opis">Dodaj zrzuty ekranu lub zdjęcia: kliknij pole, przeciągnij na nie plik albo kliknij je i wklej (Ctrl+V). Załączniki widzi tylko admin ligi.</div>
+            <div class="att-hint" data-i18n="attHint" data-part="attHintText" data-part-name="Opis">Dodaj zrzuty ekranu lub zdjęcia: kliknij pole, przeciągnij na nie plik albo kliknij je i wklej (Ctrl+V). Załączniki trafiają do admina ligi i na kanał zgłoszeń na Discordzie — przed dodaniem zakryj adres IP i inne prywatne dane.</div>
             <div class="att-grid">
                 <div class="att-slot" data-att="speedtest" data-part="attSlotSpeedtest" data-part-name="Załącznik: speed test">
                     <div class="att-title-row"><span class="att-title" data-i18n="attSpeedtest">Screen ze speed testu internetu</span></div>
@@ -2387,7 +2387,7 @@
             adminTrigger: "Zarządzanie Ligą (Tylko Admin)",
             
             lblAttachments: "Załączniki",
-            attHint: "Dodaj zrzuty ekranu lub zdjęcia: kliknij pole, przeciągnij na nie plik albo kliknij je i wklej (Ctrl+V). Załączniki widzi tylko admin ligi.",
+            attHint: "Dodaj zrzuty ekranu lub zdjęcia: kliknij pole, przeciągnij na nie plik albo kliknij je i wklej (Ctrl+V). Załączniki trafiają do admina ligi i na kanał zgłoszeń na Discordzie — przed dodaniem zakryj adres IP i inne prywatne dane.",
             attSpeedtest: "Screen ze speed testu internetu",
             attBaku: "Czas z Baku",
             attBarcelona: "Czas z Barcelony",
@@ -2432,7 +2432,7 @@
         },
         en: {
             lblAttachments: "Attachments",
-            attHint: "Add screenshots or photos: click a box, drag a file onto it, or click it and paste (Ctrl+V). Only the league admin can see attachments.",
+            attHint: "Add screenshots or photos: click a box, drag a file onto it, or click it and paste (Ctrl+V). Attachments go to the league admin and to the Discord applications channel — hide your IP address and other private data before adding them.",
             attSpeedtest: "Internet speed test screenshot",
             attBaku: "Lap time – Baku",
             attBarcelona: "Lap time – Barcelona",
@@ -4361,15 +4361,28 @@
         let image;
         try { image = await renderSignupCard(card); }
         catch (err) { console.warn('Discord: błąd tworzenia grafiki', err); return; }
-        // Wiadomość to obrazek i wzmianka, która pinguje wyłącznie tego kierowcę.
+        let files;
+        try { files = await discordAttachments(driverId); }
+        catch (err) { console.warn('Discord: nie udało się pobrać załączników', err); return false; } // stara wiadomość zostaje
+        // Wiadomość to karta zgłoszenia, załączniki (każdy w osobnej ramce z podpisem)
+        // i wzmianka, która pinguje wyłącznie tego kierowcę.
         const pingId = /^\d{17,20}$/.test(discordTag || '') ? discordTag : '';
         const message = new FormData();
         message.append('payload_json', JSON.stringify({
             content: pingId ? `<@${pingId}>` : '',
             allowed_mentions: { parse: [], users: pingId ? [pingId] : [] },
-            attachments: [{ id: 0, filename: 'zgloszenie.png', description: `${card.status}: ${nick}`.slice(0, 1024) }]
+            embeds: files.map(f => ({
+                title: `📎 ${f.title}`.slice(0, 256),
+                color: parseInt(card.color.slice(1), 16),
+                image: { url: `attachment://${f.filename}` }
+            })),
+            attachments: [
+                { id: 0, filename: 'zgloszenie.png', description: `${card.status}: ${nick}`.slice(0, 1024) },
+                ...files.map((f, i) => ({ id: i + 1, filename: f.filename, description: `${f.title}: ${nick}`.slice(0, 1024) }))
+            ]
         }));
         message.append('files[0]', image, 'zgloszenie.png');
+        files.forEach((f, i) => message.append(`files[${i + 1}]`, f.blob, f.filename));
 
         let posted = false;
         try {
@@ -7546,6 +7559,34 @@
         document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAttachments(); });
     }
 
+    // data:image/jpeg;base64,… → plik. Dane przysłał obcy człowiek, więc wszystko inne daje null.
+    function attachmentBlob(data) {
+        if (typeof data !== 'string' || !ATT_DATA_RE.test(data)) return null;
+        try {
+            const bytes = Uint8Array.from(atob(data.slice(data.indexOf(',') + 1)), c => c.charCodeAt(0));
+            return new Blob([bytes], { type: 'image/jpeg' });
+        } catch { return null; }
+    }
+    // Polski podpis pola — uwzględnia zmianę napisu przez admina w edycji strony.
+    const attachmentTitle = textKey => (savedPageCustom.texts.pl || {})[textKey] || DEFAULT_TEXTS.pl[textKey];
+
+    // Zdjęcia kierowcy do wiadomości na Discordzie (czyta je tylko zalogowany admin).
+    // Brak uprawnień (stare reguły bazy) nie blokuje samego powiadomienia. Inne błędy rzucają wyjątek,
+    // żeby nie wysłać wiadomości bez zdjęć tylko dlatego, że na chwilę zerwało połączenie.
+    async function discordAttachments(driverId) {
+        if (!driverId) return [];
+        const res = await dbFetch(`${firebaseBaseUrl}attachments/${driverId}.json`, { cache: 'no-store' });
+        if (res.status === 401 || res.status === 403) {
+            console.warn('Discord: brak dostępu do załączników — sprawdź reguły bazy. Wysyłam bez zdjęć.');
+            return [];
+        }
+        if (!res.ok) throw new Error(`Odczyt załączników: HTTP ${res.status}`);
+        const data = await res.json();
+        return Object.entries(ATTACHMENTS)
+            .map(([kind, textKey]) => ({ filename: `${kind}.jpg`, title: attachmentTitle(textKey), blob: attachmentBlob(data && data[kind]) }))
+            .filter(f => f.blob);
+    }
+
     // ---------- podgląd w panelu admina ----------
     let driverIdsWithAttachments = new Set();
     // Pobiera tylko listę ID (shallow), bez samych zdjęć. Błąd nie może zablokować tabeli kierowców.
@@ -7598,27 +7639,25 @@
             const item = document.createElement('div');
             item.className = 'att-view-item';
             const title = document.createElement('strong');
-            title.textContent = DEFAULT_TEXTS.pl[textKey];
+            title.textContent = attachmentTitle(textKey);
             item.appendChild(title);
             const data = files && files[kind];
-            // Dane przysłał obcy człowiek — pokazujemy wyłącznie poprawny JPEG.
-            if (typeof data === 'string' && ATT_DATA_RE.test(data)) {
-                try {
-                    const bytes = Uint8Array.from(atob(data.slice(data.indexOf(',') + 1)), c => c.charCodeAt(0));
-                    const url = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
-                    attViewUrls.push(url);
-                    const img = document.createElement('img');
-                    img.src = url;
-                    img.alt = title.textContent;
-                    const links = document.createElement('div');
-                    links.className = 'att-view-links';
-                    const open = document.createElement('a');
-                    open.href = url; open.target = '_blank'; open.rel = 'noopener'; open.textContent = '🔍 Pełny rozmiar';
-                    const save = document.createElement('a');
-                    save.href = url; save.download = `${fileName}_${kind}.jpg`; save.textContent = '⬇ Pobierz';
-                    links.append(open, save);
-                    item.append(img, links);
-                } catch { item.append('Uszkodzony plik.'); }
+            // Pokazujemy wyłącznie poprawny JPEG.
+            const blob = attachmentBlob(data);
+            if (blob) {
+                const url = URL.createObjectURL(blob);
+                attViewUrls.push(url);
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = title.textContent;
+                const links = document.createElement('div');
+                links.className = 'att-view-links';
+                const open = document.createElement('a');
+                open.href = url; open.target = '_blank'; open.rel = 'noopener'; open.textContent = '🔍 Pełny rozmiar';
+                const save = document.createElement('a');
+                save.href = url; save.download = `${fileName}_${kind}.jpg`; save.textContent = '⬇ Pobierz';
+                links.append(open, save);
+                item.append(img, links);
             } else {
                 const none = document.createElement('span');
                 none.className = 'cell-na';
@@ -7686,6 +7725,7 @@
     }
     // Webhook nie jest znany stronie odwiedzającego — wiadomość wysyła pośrednik (discord-worker.js).
     // Pośrednik dostaje tylko ID zgłoszenia i grafikę; dane do pinga sam czyta z bazy.
+    // UWAGA: przez pośrednika załączniki nie trafiają na Discorda (robi to tylko wysyłka z panelu admina).
     async function notifyNewSignup(id, d) {
         if (!DISCORD_WORKER_URL) return;
         try {
