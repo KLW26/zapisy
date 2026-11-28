@@ -4361,15 +4361,16 @@
         let image;
         try { image = await renderSignupCard(card); }
         catch (err) { console.warn('Discord: błąd tworzenia grafiki', err); return; }
-        let files;
-        try { files = await discordAttachments(driverId); }
+        let attached;
+        try { attached = await discordAttachments(driverId); }
         catch (err) { console.warn('Discord: nie udało się pobrać załączników', err); return false; } // stara wiadomość zostaje
+        const { files } = attached;
         // Wiadomość to karta zgłoszenia, załączniki (każdy w osobnej ramce z podpisem)
         // i wzmianka, która pinguje wyłącznie tego kierowcę.
         const pingId = /^\d{17,20}$/.test(discordTag || '') ? discordTag : '';
         const message = new FormData();
         message.append('payload_json', JSON.stringify({
-            content: pingId ? `<@${pingId}>` : '',
+            content: [pingId ? `<@${pingId}>` : '', discordAttachmentsLine(attached)].filter(Boolean).join('\n').slice(0, 2000),
             allowed_mentions: { parse: [], users: pingId ? [pingId] : [] },
             embeds: files.map(f => ({
                 title: `📎 ${f.title}`.slice(0, 256),
@@ -7574,17 +7575,24 @@
     // Brak uprawnień (stare reguły bazy) nie blokuje samego powiadomienia. Inne błędy rzucają wyjątek,
     // żeby nie wysłać wiadomości bez zdjęć tylko dlatego, że na chwilę zerwało połączenie.
     async function discordAttachments(driverId) {
-        if (!driverId) return [];
+        if (!driverId) return { files: [], denied: false };
         const res = await dbFetch(`${firebaseBaseUrl}attachments/${driverId}.json`, { cache: 'no-store' });
         if (res.status === 401 || res.status === 403) {
             console.warn('Discord: brak dostępu do załączników — sprawdź reguły bazy. Wysyłam bez zdjęć.');
-            return [];
+            return { files: [], denied: true };
         }
         if (!res.ok) throw new Error(`Odczyt załączników: HTTP ${res.status}`);
         const data = await res.json();
-        return Object.entries(ATTACHMENTS)
+        const files = Object.entries(ATTACHMENTS)
             .map(([kind, textKey]) => ({ filename: `${kind}.jpg`, title: attachmentTitle(textKey), blob: attachmentBlob(data && data[kind]) }))
             .filter(f => f.blob);
+        return { files, denied: false };
+    }
+    // Linijka w treści wiadomości — widoczna zawsze, więc od razu wiadomo, czy i jakie zdjęcia poszły.
+    function discordAttachmentsLine({ files, denied }) {
+        if (denied) return '⚠️ Załączniki: brak dostępu do bazy (sprawdź reguły Firebase)';
+        if (!files.length) return '📎 Załączniki: brak w bazie';
+        return `📎 Załączniki (${files.length}/${Object.keys(ATTACHMENTS).length}): ${files.map(f => f.title).join(', ')}`;
     }
 
     // ---------- podgląd w panelu admina ----------
@@ -7753,7 +7761,7 @@
             el.style.cssText = 'margin:0 0 14px; padding:10px 14px; border:1px solid rgba(128,128,128,0.35); border-radius:10px; font-size:0.85rem;';
             panel.prepend(el);
         }
-        el.textContent = `🔔 Powiadomienia Discord: ${text}`;
+        el.textContent = `🔔 Powiadomienia Discord (wersja z załącznikami): ${text}`;
     }
     async function sendPendingSignups() {
         if (!webhookUrl) {
