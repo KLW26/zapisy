@@ -1497,6 +1497,38 @@
         .lg-rules-link { flex-basis: 100%; text-align: left; padding-left: 37px; background: none; border: none; color: #5bb0ff; font: 600 0.88rem 'Inter', sans-serif; cursor: pointer; text-decoration: underline; }
         [data-theme="light"] .lg-rules-link { color: var(--admin-blue); }
 
+        /* ===== Załączniki ===== */
+        .att-label { display: block; margin-bottom: 8px; font-family: 'Orbitron', sans-serif; font-weight: 700; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+        [data-theme="light"] .att-label { color: #1f2937; }
+        .att-hint { font-size: 0.82rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 14px; }
+        .att-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .att-slot { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+        .att-title { font-size: 0.9rem; font-weight: 600; color: var(--text-light); line-height: 1.4; }
+        .att-title-row { min-height: 2.6em; display: flex; align-items: flex-end; gap: 4px; }
+        .att-slot.att-required .att-title-row::after { content: '*'; color: var(--f1-red); font-weight: 700; line-height: 1.4; }
+        .att-drop { position: relative; display: flex; align-items: center; justify-content: center; height: 130px; padding: 10px; overflow: hidden; text-align: center; background: var(--input-bg); border: 2px dashed var(--input-border); border-radius: 12px; color: var(--text-muted); font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: border-color 0.2s, background-color 0.2s; }
+        .att-drop:hover, .att-drop:focus-visible, .att-drop.is-over { border-color: var(--f1-red); outline: none; }
+        .att-drop.has-file { border-style: solid; padding: 0; }
+        .att-drop img { width: 100%; height: 100%; object-fit: contain; }
+        .att-drop img[hidden], .att-drop .att-cta[hidden], .att-remove[hidden] { display: none; }
+        .att-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 22px; }
+        .att-info { font-size: 0.76rem; color: var(--text-muted); overflow-wrap: anywhere; min-width: 0; }
+        .att-info.is-error { color: #ff6b6b; font-weight: 600; }
+        .att-info.is-ok { color: var(--success-green); font-weight: 600; }
+        [data-theme="light"] .att-info.is-error { color: #b91c1c; }
+        [data-theme="light"] .att-info.is-ok { color: #137333; }
+        .att-remove { flex-shrink: 0; background: none; border: none; color: var(--text-muted); font: 600 0.78rem 'Inter', sans-serif; cursor: pointer; text-decoration: underline; }
+        .att-remove:hover { color: var(--f1-red); }
+        @media (max-width: 520px) { .att-grid { grid-template-columns: 1fr; } .att-title-row { min-height: 0; } }
+        .att-modal-box { max-width: 820px; }
+        .att-view-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 18px; margin-bottom: 22px; }
+        .att-view-item { border: 1px solid var(--glass-border); border-radius: 12px; padding: 12px; min-width: 0; }
+        .att-view-item strong { display: block; margin-bottom: 10px; font-size: 0.92rem; }
+        .att-view-item img { display: block; width: 100%; height: 220px; object-fit: contain; background: rgba(0, 0, 0, 0.35); border-radius: 8px; }
+        .att-view-links { display: flex; gap: 16px; margin-top: 10px; font-size: 0.85rem; font-weight: 600; }
+        .att-view-links a { color: #5bb0ff; }
+        [data-theme="light"] .att-view-links a { color: var(--admin-blue); }
+
         /* Narzędzia admina */
         .lg-tool > summary { cursor: pointer; font-family: 'Orbitron', sans-serif; color: #5bb0ff; font-size: 0.9rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
         [data-theme="light"] .lg-tool > summary { color: var(--admin-blue); }
@@ -1681,6 +1713,61 @@
             </div>
         </div>
 
+        <div class="form-group" data-block="attachments" data-block-name="Załączniki">
+            <span class="att-label" data-i18n="lblAttachments" data-part="attLabel" data-part-name="Napis">Załączniki</span>
+            <div class="att-hint" data-i18n="attHint" data-part="attHintText" data-part-name="Opis">Dodaj zrzuty ekranu lub zdjęcia: kliknij pole, przeciągnij na nie plik albo kliknij je i wklej (Ctrl+V). Załączniki widzi tylko admin ligi.</div>
+            <div class="att-grid">
+                <div class="att-slot" data-att="speedtest" data-part="attSlotSpeedtest" data-part-name="Załącznik: speed test">
+                    <div class="att-title-row"><span class="att-title" data-i18n="attSpeedtest">Screen ze speed testu internetu</span></div>
+                    <div class="att-drop" role="button" tabindex="0">
+                        <span class="att-cta" data-i18n="attChoose">📎 Dodaj zdjęcie</span>
+                        <img alt="" hidden>
+                    </div>
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden>
+                    <div class="att-meta">
+                        <span class="att-info" aria-live="polite"></span>
+                        <button type="button" class="att-remove" data-i18n="attRemove" hidden>Usuń</button>
+                    </div>
+                </div>
+                <div class="att-slot" data-att="baku" data-part="attSlotBaku" data-part-name="Załącznik: czas z Baku">
+                    <div class="att-title-row"><span class="att-title" data-i18n="attBaku">Czas z Baku</span></div>
+                    <div class="att-drop" role="button" tabindex="0">
+                        <span class="att-cta" data-i18n="attChoose">📎 Dodaj zdjęcie</span>
+                        <img alt="" hidden>
+                    </div>
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden>
+                    <div class="att-meta">
+                        <span class="att-info" aria-live="polite"></span>
+                        <button type="button" class="att-remove" data-i18n="attRemove" hidden>Usuń</button>
+                    </div>
+                </div>
+                <div class="att-slot" data-att="barcelona" data-part="attSlotBarcelona" data-part-name="Załącznik: czas z Barcelony">
+                    <div class="att-title-row"><span class="att-title" data-i18n="attBarcelona">Czas z Barcelony</span></div>
+                    <div class="att-drop" role="button" tabindex="0">
+                        <span class="att-cta" data-i18n="attChoose">📎 Dodaj zdjęcie</span>
+                        <img alt="" hidden>
+                    </div>
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden>
+                    <div class="att-meta">
+                        <span class="att-info" aria-live="polite"></span>
+                        <button type="button" class="att-remove" data-i18n="attRemove" hidden>Usuń</button>
+                    </div>
+                </div>
+                <div class="att-slot" data-att="bahrain" data-part="attSlotBahrain" data-part-name="Załącznik: czas z Bahrajnu">
+                    <div class="att-title-row"><span class="att-title" data-i18n="attBahrain">Czas z Bahrajnu</span></div>
+                    <div class="att-drop" role="button" tabindex="0">
+                        <span class="att-cta" data-i18n="attChoose">📎 Dodaj zdjęcie</span>
+                        <img alt="" hidden>
+                    </div>
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" hidden>
+                    <div class="att-meta">
+                        <span class="att-info" aria-live="polite"></span>
+                        <button type="button" class="att-remove" data-i18n="attRemove" hidden>Usuń</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="checkbox-group" data-block="rules" data-block-name="Regulamin">
             <input type="checkbox" id="rulesAccept" required>
             <label for="rulesAccept" data-i18n="lblRules" data-part="rulesText" data-part-name="Tekst zgody">Akceptuję regulamin ligi i zobowiązuję się do czystej jazdy na torze. Rozumiem, że celowe powodowanie kolizji grozi dyskwalifikacją.</label>
@@ -1759,6 +1846,7 @@
                 ⠿ Złap za uchwyt i przeciągnij wiersz, aby zmienić kolejność (działa też na telefonie), albo użyj strzałek ↑ ↓.
             </div>
 
+            <div class="fm-hint" id="attRulesWarning" role="alert" style="color:#fb923c; font-weight:600; margin-bottom:10px;" hidden></div>
             <div class="admin-table-wrapper">
                 <table class="admin-table">
                     <thead>
@@ -1894,7 +1982,7 @@
                     <input type="file" id="lgRestoreFile" accept=".json,application/json" hidden>
                 </div>
                 <label class="split-toggle-label" for="lgRestoreSettings" style="margin-top:12px;"><input type="checkbox" id="lgRestoreSettings"><span>Przy przywracaniu nadpisz też ustawienia zapisów, wygląd strony i dane ligi</span></label>
-                <div class="lg-note">Pliki zawierają dane osobowe kierowców — nie wrzucaj ich na publiczne kanały ani do repozytorium. Webhooków kopia nie zawiera.</div>
+                <div class="lg-note">Kopia nie obejmuje załączników (zdjęć). Pliki zawierają dane osobowe kierowców — nie wrzucaj ich na publiczne kanały ani do repozytorium. Webhooków kopia nie zawiera.</div>
             </details>
 
             <details class="admin-unlock-section lg-tool">
@@ -2057,6 +2145,14 @@
                 <button type="button" class="btn-submit" style="flex:1;" onclick="saveDriverEdit()">Zapisz zmiany</button>
             </div>
         </div>
+</div>
+
+<div class="edit-modal-overlay" id="attOverlay">
+    <div class="edit-modal-box att-modal-box" role="dialog" aria-modal="true" aria-labelledby="attModalTitle">
+        <h2 id="attModalTitle">📎 Załączniki</h2>
+        <div id="attModalBody"></div>
+        <button type="button" class="btn-admin" id="attModalClose">Zamknij</button>
+    </div>
 </div>
 
 <div id="loginOverlay" class="edit-modal-overlay" style="z-index:1800;">
@@ -2290,6 +2386,22 @@
             btnSubmit: "Wyślij zgłoszenie",
             adminTrigger: "Zarządzanie Ligą (Tylko Admin)",
             
+            lblAttachments: "Załączniki",
+            attHint: "Dodaj zrzuty ekranu lub zdjęcia: kliknij pole, przeciągnij na nie plik albo kliknij je i wklej (Ctrl+V). Załączniki widzi tylko admin ligi.",
+            attSpeedtest: "Screen ze speed testu internetu",
+            attBaku: "Czas z Baku",
+            attBarcelona: "Czas z Barcelony",
+            attBahrain: "Czas z Bahrajnu",
+            attChoose: "📎 Dodaj zdjęcie",
+            attRemove: "Usuń",
+            attProcessing: "Przygotowuję zdjęcie…",
+            attReady: "✓ Dodano ({rozmiar} KB)",
+            attErrType: "To nie jest obraz JPG, PNG ani WEBP.",
+            attErrSize: "Plik jest za duży (maks. 20 MB).",
+            attErrRead: "Nie udało się odczytać zdjęcia. Zapisz je jako JPG lub PNG.",
+            errAttWait: "⏳ Poczekaj, aż załączniki się przygotują, i wyślij ponownie.",
+            errAttRequired: "❌ Dodaj wymagany załącznik: {pole}.",
+            errAttRejected: "❌ Zgłoszenie z załącznikami nie zostało przyjęte. Odśwież stronę i spróbuj ponownie. Jeśli to się powtarza, napisz do admina ligi.",
             phFirstname: "np. Jan",
             phLastname: "np. Kowalski",
             phGamertag: "np. DriverX_F1",
@@ -2319,6 +2431,22 @@
             allClosedInfo: "🔒 Zapisy są obecnie zamknięte. Ani Split 1, ani Split 2 (skład główny i rezerwa) nie są teraz dostępne."
         },
         en: {
+            lblAttachments: "Attachments",
+            attHint: "Add screenshots or photos: click a box, drag a file onto it, or click it and paste (Ctrl+V). Only the league admin can see attachments.",
+            attSpeedtest: "Internet speed test screenshot",
+            attBaku: "Lap time – Baku",
+            attBarcelona: "Lap time – Barcelona",
+            attBahrain: "Lap time – Bahrain",
+            attChoose: "📎 Add image",
+            attRemove: "Remove",
+            attProcessing: "Preparing image…",
+            attReady: "✓ Added ({rozmiar} KB)",
+            attErrType: "This is not a JPG, PNG or WEBP image.",
+            attErrSize: "The file is too large (max 20 MB).",
+            attErrRead: "Could not read the image. Save it as JPG or PNG.",
+            errAttWait: "⏳ Wait until the attachments are ready, then submit again.",
+            errAttRequired: "❌ Add the required attachment: {pole}.",
+            errAttRejected: "❌ Your application with attachments was not accepted. Refresh the page and try again. If it keeps happening, contact a league admin.",
             headerTitle: "Registration Form",
             headerSubtitle: "Official registration for the new F1 2026/27 league season",
             trackerLabel: "Grid slots in main lineup",
@@ -3251,6 +3379,7 @@
             if (isAdmin()) {
                 const [data, messageIds] = await Promise.all([fetchStrict('drivers'), fetchStrict('messageIds')]);
                 setDriversFromData(data);
+                await loadAttachmentIds();
                 globalDriversList.forEach(d => { if (!d.discordMessageId && messageIds && messageIds[d.id]) d.discordMessageId = messageIds[d.id]; });
                 driversAreFull = true;
             } else {
@@ -3438,6 +3567,18 @@
             return;
         }
 
+        const attKinds = activeAttachmentKinds();
+        const attMissing = REQUIRED_ATTACHMENTS.find(k => attKinds.includes(k) && !attState[k]);
+        const attWaiting = attKinds.some(k => attPending.has(k));
+        if (attWaiting || attMissing) {
+            errorAlert.innerText = attWaiting ? langData[currentLang].errAttWait
+                : langData[currentLang].errAttRequired.replace('{pole}', langData[currentLang][ATTACHMENTS[attMissing]]);
+            errorAlert.style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
+        const attachments = collectAttachments();
+
         submitBtn.disabled = true;
         submitBtn.dataset.saving = '1'; // odświeżenie dostępności w trakcie zapisu nie odblokuje przycisku
 
@@ -3462,7 +3603,7 @@
             order: Date.now() // nowe zgłoszenie trafia na koniec listy; admin może je potem przesunąć
         };
 
-        submitSignup(newDriver)
+        submitSignup(newDriver, attachments)
         .then(async (data) => {
             const rolaLabel = driverStatus === "Główny" ? (currentLang === 'pl' ? 'Główny' : 'Main') : (currentLang === 'pl' ? 'Rezerwowy' : 'Reserve');
             successAlert.innerText = (driverSplit ? langData[currentLang].successReg : langData[currentLang].successRegNoSplit).replace('{rola}', rolaLabel).replace('{split}', driverSplit);
@@ -3905,6 +4046,7 @@
             down.disabled = visibleIndex === filtered.length - 1;
             actions.append(
                 up, down,
+                ...(driverIdsWithAttachments.has(driver.id) ? [button('📎', '', 'Załączniki', () => openAttachments(driver.id, driverLabel(driver)))] : []),
                 button('✏️', '', 'Pełna edycja (w tym link do wiadomości Discord)', () => openEditModal(driver.id)),
                 button('Usuń', 'btn-danger', '', () => deleteDriver(driver.id, driverLabel(driver)))
             );
@@ -3925,6 +4067,11 @@
         try {
             const res = await dbFetch(`${firebaseBaseUrl}drivers/${id}.json`, { method: 'DELETE' });
             if (!res.ok) throw new Error();
+            try { await dbWrite('DELETE', `attachments/${id}`); }
+            catch (err) {
+                console.warn(err);
+                if (driverIdsWithAttachments.has(id)) alert('⚠️ Kierowca usunięty, ale jego załączniki zostały w bazie (attachments/' + id + ').');
+            }
         } catch { alert('❌ Nie udało się usunąć kierowcy.'); }
         fetchDriversFromFirebase();
     }
@@ -4253,12 +4400,17 @@
     }
 
     async function clearAllDrivers() {
-        if (!confirm("Usunąć wszystkich zawodników?\nNajpierw pobierze się kopia zapasowa.")) return;
+        if (!confirm("Usunąć wszystkich zawodników?\nNajpierw pobierze się kopia zapasowa.\nUWAGA: załączniki (zdjęcia) nie wchodzą do kopii i zostaną usunięte na stałe.")) return;
         try { await downloadBackup('przed-resetem'); }
         catch { alert('❌ Nie udało się zrobić kopii zapasowej — reset przerwany, nic nie usunięto.'); return; }
         if (prompt('Sprawdź, czy plik kopii się pobrał. Aby usunąć wszystkich zawodników, wpisz RESET:') !== 'RESET') { alert('Reset anulowany — nic nie usunięto.'); return; }
         try {
             await Promise.all(['drivers', 'notify', 'messageIds'].map(path => dbWrite('DELETE', path)));
+            try { await dbWrite('DELETE', 'attachments'); }
+            catch (err) {
+                console.warn(err);
+                if (driverIdsWithAttachments.size) alert('⚠️ Zawodnicy usunięci, ale nie udało się usunąć załączników (gałąź attachments).');
+            }
         } catch { alert('❌ Nie udało się wyczyścić bazy.'); }
         fetchDriversFromFirebase();
     }
@@ -4366,7 +4518,23 @@
         infoFull: "Komunikat — pełny skład w splicie ({split}, {max})",
         infoFullNoReserve: "Komunikat — pełny skład i zamknięta rezerwa ({split}, {max})",
         allClosedInfo: "Komunikat — wszystkie zapisy zamknięte",
-        adminTrigger: "Link do panelu admina"
+        adminTrigger: "Link do panelu admina",
+        lblAttachments: "Załączniki — nagłówek",
+        attHint: "Załączniki — opis",
+        attSpeedtest: "Załączniki — speed test",
+        attBaku: "Załączniki — czas z Baku",
+        attBarcelona: "Załączniki — czas z Barcelony",
+        attBahrain: "Załączniki — czas z Bahrajnu",
+        attChoose: "Załączniki — napis w pustym polu",
+        attRemove: "Załączniki — przycisk usuwania",
+        attProcessing: "Załączniki — podczas przygotowywania",
+        attReady: "Załączniki — dodano ({rozmiar} = KB)",
+        attErrType: "Załączniki — błąd: zły typ pliku",
+        attErrSize: "Załączniki — błąd: za duży plik",
+        attErrRead: "Załączniki — błąd odczytu zdjęcia",
+        errAttWait: "Błąd — załączniki jeszcze się przygotowują",
+        errAttRequired: "Błąd — brak wymaganego załącznika ({pole} = nazwa)",
+        errAttRejected: "Błąd — baza odrzuciła zgłoszenie z załącznikami"
     };
 
     const publicArea = document.getElementById('publicArea');
@@ -4951,6 +5119,7 @@
         platform: 'Platforma',
         assists: 'Poziom asyst',
         device: 'Kontroler',
+        attachments: 'Załączniki',
         rules: 'Regulamin',
         reserveInterest: 'Rezerwa: chęć jazdy w gł. splicie'
     };
@@ -7028,6 +7197,7 @@
 
     document.addEventListener('DOMContentLoaded', async () => {
         initSignupDraft();
+        initAttachments();
         initAdminTools();
         document.getElementById('lgRulesLink').addEventListener('click', () => { showLeagueView('regulamin', true); window.scrollTo({ top: 0, behavior: 'smooth' }); });
         document.getElementById('langToggleBtn').addEventListener('click', () => { renderLeagueNav(); renderLeagueView(); });
@@ -7234,6 +7404,232 @@
         return list.filter(x => SPLITS.includes(x.split));
     }
 
+    // =====================================================================
+    //  ZAŁĄCZNIKI — zdjęcia dodawane do zgłoszenia
+    //  Zapis: attachments/<id kierowcy>/<rodzaj> = "data:image/jpeg;base64,…"
+    //  Osobna gałąź (nie drivers/…), żeby tabela admina nie pobierała zdjęć przy każdym odświeżeniu.
+    //  Reguły bazy: patrz plik reguly-zalaczniki.json.
+    // =====================================================================
+    const ATTACHMENTS = { speedtest: 'attSpeedtest', baku: 'attBaku', barcelona: 'attBarcelona', bahrain: 'attBahrain' };
+    // Obowiązkowe załączniki, np. ['speedtest', 'baku', 'barcelona', 'bahrain']. Pusta lista = wszystkie opcjonalne.
+    const REQUIRED_ATTACHMENTS = [];
+    const ATT_MAX_FILE = 20 * 1024 * 1024;
+    const ATT_MAX_CHARS = 500000; // po zmniejszeniu; reguły bazy przyjmują do 600000 znaków
+    const ATT_DATA_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+={0,2}$/;
+    const attState = {};   // rodzaj → { data }
+    const attStatus = {};  // rodzaj → { key, error, vars } — napis pod polem (tłumaczony przy zmianie języka)
+    const attPending = new Set();
+    const attToken = {};
+
+    const attSlot = kind => document.querySelector(`.att-slot[data-att="${kind}"]`);
+    // Rodzaje widoczne w formularzu bieżącego splitu (admin może usunąć całą ramkę albo pojedyncze pole).
+    function activeAttachmentKinds() {
+        if (isBlockRemoved('attachments')) return [];
+        return Object.keys(ATTACHMENTS).filter(k => !attSlot(k).classList.contains('part-removed'));
+    }
+    function collectAttachments() {
+        const out = {};
+        activeAttachmentKinds().forEach(k => { if (attState[k]) out[k] = attState[k].data; });
+        return out;
+    }
+
+    function renderAttachmentSlot(kind) {
+        const slot = attSlot(kind);
+        const file = attState[kind];
+        const img = slot.querySelector('img');
+        slot.querySelector('.att-drop').classList.toggle('has-file', !!file);
+        slot.querySelector('.att-drop').setAttribute('aria-label', langData[currentLang][ATTACHMENTS[kind]]);
+        slot.querySelector('.att-cta').hidden = !!file;
+        img.hidden = !file;
+        if (file) { img.src = file.data; img.alt = langData[currentLang][ATTACHMENTS[kind]]; }
+        else img.removeAttribute('src');
+        slot.querySelector('.att-remove').hidden = !file;
+        const info = slot.querySelector('.att-info');
+        const st = attStatus[kind];
+        info.textContent = st ? langData[currentLang][st.key].replace('{rozmiar}', st.kb) : '';
+        info.classList.toggle('is-error', !!(st && st.error));
+        info.classList.toggle('is-ok', !!(st && st.key === 'attReady'));
+    }
+
+    function clearAttachment(kind) {
+        attToken[kind] = (attToken[kind] || 0) + 1; // unieważnia trwające przygotowywanie
+        delete attState[kind];
+        delete attStatus[kind];
+        attPending.delete(kind);
+        attSlot(kind).querySelector('input[type="file"]').value = '';
+        renderAttachmentSlot(kind);
+    }
+
+    // Zmniejsza zdjęcie i zapisuje jako JPEG (usuwa przy okazji dane EXIF, np. lokalizację).
+    async function compressImage(file) {
+        const url = URL.createObjectURL(file);
+        try {
+            const img = new Image();
+            await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = url; });
+            const canvas = document.createElement('canvas');
+            let maxSide = 1920;
+            for (let step = 0; step < 8; step++) {
+                const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+                canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#000'; // przezroczyste tło PNG w JPEG
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                for (const quality of [0.85, 0.75, 0.65]) {
+                    const data = canvas.toDataURL('image/jpeg', quality);
+                    if (data.length <= ATT_MAX_CHARS && ATT_DATA_RE.test(data)) return data;
+                }
+                maxSide = Math.round(maxSide * 0.8);
+            }
+            throw new Error('Nie udało się zmniejszyć zdjęcia');
+        } finally { URL.revokeObjectURL(url); }
+    }
+
+    async function addAttachment(kind, file) {
+        if (!file || pageEditMode) return;
+        const fail = key => { clearAttachment(kind); attStatus[kind] = { key, error: true }; renderAttachmentSlot(kind); };
+        if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)) return fail('attErrType');
+        if (file.size > ATT_MAX_FILE) return fail('attErrSize');
+        clearAttachment(kind);
+        const token = attToken[kind];
+        attPending.add(kind);
+        attStatus[kind] = { key: 'attProcessing' };
+        renderAttachmentSlot(kind);
+        try {
+            const data = await compressImage(file);
+            if (token !== attToken[kind]) return; // w międzyczasie wybrano inny plik albo usunięto
+            attPending.delete(kind);
+            attState[kind] = { data };
+            attStatus[kind] = { key: 'attReady', kb: Math.round(data.length * 0.75 / 1024) };
+            renderAttachmentSlot(kind);
+        } catch (err) {
+            console.warn(err);
+            if (token === attToken[kind]) fail('attErrRead');
+        }
+    }
+
+    function initAttachments() {
+        Object.keys(ATTACHMENTS).forEach(kind => {
+            const slot = attSlot(kind);
+            const drop = slot.querySelector('.att-drop');
+            const input = slot.querySelector('input[type="file"]');
+            slot.classList.toggle('att-required', REQUIRED_ATTACHMENTS.includes(kind));
+            drop.addEventListener('click', () => { if (!pageEditMode) { drop.focus(); input.click(); } });
+            drop.addEventListener('keydown', e => {
+                if (!pageEditMode && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); input.click(); }
+            });
+            input.addEventListener('change', () => { if (input.files[0]) addAttachment(kind, input.files[0]); });
+            ['dragenter', 'dragover'].forEach(ev => slot.addEventListener(ev, e => {
+                if (pageEditMode) return;
+                e.preventDefault();
+                drop.classList.add('is-over');
+            }));
+            slot.addEventListener('dragleave', e => { if (!slot.contains(e.relatedTarget)) drop.classList.remove('is-over'); });
+            slot.addEventListener('drop', e => {
+                if (pageEditMode) return;
+                e.preventDefault();
+                drop.classList.remove('is-over');
+                addAttachment(kind, e.dataTransfer.files[0]);
+            });
+            slot.addEventListener('paste', e => {
+                if (pageEditMode) return;
+                const file = [...(e.clipboardData ? e.clipboardData.files : [])][0];
+                if (file) { e.preventDefault(); addAttachment(kind, file); }
+            });
+            slot.querySelector('.att-remove').addEventListener('click', () => { if (!pageEditMode) clearAttachment(kind); });
+        });
+        document.getElementById('registrationForm').addEventListener('reset', () => Object.keys(ATTACHMENTS).forEach(clearAttachment));
+        document.getElementById('langToggleBtn').addEventListener('click', () => Object.keys(ATTACHMENTS).forEach(renderAttachmentSlot));
+        document.getElementById('attModalClose').addEventListener('click', closeAttachments);
+        document.getElementById('attOverlay').addEventListener('mousedown', e => { if (e.target.id === 'attOverlay') closeAttachments(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAttachments(); });
+    }
+
+    // ---------- podgląd w panelu admina ----------
+    let driverIdsWithAttachments = new Set();
+    // Pobiera tylko listę ID (shallow), bez samych zdjęć. Błąd nie może zablokować tabeli kierowców.
+    async function loadAttachmentIds() {
+        const warning = document.getElementById('attRulesWarning');
+        try {
+            const res = await dbFetch(`${firebaseBaseUrl}attachments.json?shallow=true`, { cache: 'no-store' });
+            if (!res.ok) {
+                if (res.status === 401 || res.status === 403) {
+                    warning.textContent = '⚠️ Załączniki: baza odmawia dostępu. Dodaj reguły z pliku reguly-zalaczniki.json — bez nich zgłoszenia z załącznikami są odrzucane.';
+                    warning.hidden = false;
+                }
+                throw new Error(`HTTP ${res.status}`);
+            }
+            driverIdsWithAttachments = new Set(Object.keys((await res.json()) || {}));
+            warning.hidden = true;
+        } catch (err) { console.warn('Załączniki: nie udało się pobrać listy', err); }
+    }
+
+    let attViewUrls = [];
+    let attViewRequest = 0;
+    function closeAttachments() {
+        attViewRequest++;
+        document.getElementById('attOverlay').classList.remove('visible');
+        document.getElementById('attModalBody').textContent = '';
+        attViewUrls.forEach(u => URL.revokeObjectURL(u));
+        attViewUrls = [];
+    }
+    async function openAttachments(id, label) {
+        closeAttachments();
+        const request = attViewRequest;
+        const body = document.getElementById('attModalBody');
+        document.getElementById('attModalTitle').textContent = `📎 Załączniki — ${label}`;
+        body.textContent = 'Wczytywanie…';
+        body.style.marginBottom = '18px';
+        document.getElementById('attOverlay').classList.add('visible');
+        let files;
+        try { files = await fetchStrict(`attachments/${id}`); }
+        catch (err) {
+            console.warn(err);
+            if (request === attViewRequest) body.textContent = '❌ Nie udało się pobrać załączników.';
+            return;
+        }
+        if (request !== attViewRequest) return;
+        body.textContent = '';
+        const grid = document.createElement('div');
+        grid.className = 'att-view-grid';
+        const fileName = String(label).replace(/[^\p{L}\p{N}_-]+/gu, '_').slice(0, 40) || 'kierowca';
+        Object.entries(ATTACHMENTS).forEach(([kind, textKey]) => {
+            const item = document.createElement('div');
+            item.className = 'att-view-item';
+            const title = document.createElement('strong');
+            title.textContent = DEFAULT_TEXTS.pl[textKey];
+            item.appendChild(title);
+            const data = files && files[kind];
+            // Dane przysłał obcy człowiek — pokazujemy wyłącznie poprawny JPEG.
+            if (typeof data === 'string' && ATT_DATA_RE.test(data)) {
+                try {
+                    const bytes = Uint8Array.from(atob(data.slice(data.indexOf(',') + 1)), c => c.charCodeAt(0));
+                    const url = URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }));
+                    attViewUrls.push(url);
+                    const img = document.createElement('img');
+                    img.src = url;
+                    img.alt = title.textContent;
+                    const links = document.createElement('div');
+                    links.className = 'att-view-links';
+                    const open = document.createElement('a');
+                    open.href = url; open.target = '_blank'; open.rel = 'noopener'; open.textContent = '🔍 Pełny rozmiar';
+                    const save = document.createElement('a');
+                    save.href = url; save.download = `${fileName}_${kind}.jpg`; save.textContent = '⬇ Pobierz';
+                    links.append(open, save);
+                    item.append(img, links);
+                } catch { item.append('Uszkodzony plik.'); }
+            } else {
+                const none = document.createElement('span');
+                none.className = 'cell-na';
+                none.textContent = 'Nie dodano';
+                item.appendChild(none);
+            }
+            grid.appendChild(item);
+        });
+        body.appendChild(grid);
+    }
+
     // ---------- nowe zgłoszenie ----------
     // Klucz indeksu gamertagu — reguły bazy liczą go identycznie.
     const gamerKey = tag => tag.toLowerCase().replace(/[.#$\[\]\/]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
@@ -7246,7 +7642,8 @@
     }
     // Jeden zapis obejmuje zgłoszenie, rezerwację nicku i Discord ID oraz zajęcie fotela.
     // Baza przyjmuje całość albo nic, więc dwie osoby nie dostaną tego samego miejsca.
-    async function submitSignup(driver) {
+    async function submitSignup(driver, attachments = {}) {
+        const hasAttachments = Object.keys(attachments).length > 0;
         const split = driver.split, sk = SPLIT_KEY[split];
         const isMain = driver.driverStatus === 'Główny';
         const key = driver.gamertag ? gamerKey(driver.gamertag) : '';
@@ -7269,6 +7666,7 @@
                 [`drivers/${id}`]: { ...driver, createdAt: { '.sv': 'timestamp' } },
                 [`public/entries/${id}`]: entry
             };
+            if (hasAttachments) patch[`attachments/${id}`] = attachments;
             if (driver.discordTag) patch[`index/discord/${driver.discordTag}`] = id;
             if (key) patch[`index/gamertag/${key}`] = id;
             if (isMain) patch[`public/counts/${sk}`] = { main: taken + 1, last: id };
@@ -7279,7 +7677,7 @@
             // Odmowa: najczęściej ktoś zapisał się w tej samej chwili — czytamy stan i próbujemy ponownie.
             await new Promise(r => setTimeout(r, 100 + Math.random() * 400));
         }
-        throw new SignupError('errRejected');
+        throw new SignupError(hasAttachments ? 'errAttRejected' : 'errRejected');
     }
     function signupErrorText(err, split) {
         const t = langData[currentLang];
