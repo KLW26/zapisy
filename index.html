@@ -1506,6 +1506,7 @@
         .att-title { font-size: 0.9rem; font-weight: 600; color: var(--text-light); line-height: 1.4; }
         .att-title-row { min-height: 2.6em; display: flex; align-items: flex-end; gap: 4px; }
         .att-slot.att-required .att-title-row::after { content: '*'; color: var(--f1-red); font-weight: 700; line-height: 1.4; }
+        #registrationForm label:is([for="firstname"], [for="lastname"])::after { content: ' *'; color: var(--f1-red); }
         .att-drop { position: relative; display: flex; align-items: center; justify-content: center; height: 130px; padding: 10px; overflow: hidden; text-align: center; background: var(--input-bg); border: 2px dashed var(--input-border); border-radius: 12px; color: var(--text-muted); font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: border-color 0.2s, background-color 0.2s; }
         .att-drop:hover, .att-drop:focus-visible, .att-drop.is-over { border-color: var(--f1-red); outline: none; }
         .att-drop.has-file { border-style: solid; padding: 0; }
@@ -2401,6 +2402,7 @@
             attErrRead: "Nie udało się odczytać zdjęcia. Zapisz je jako JPG lub PNG.",
             errAttWait: "⏳ Poczekaj, aż załączniki się przygotują, i wyślij ponownie.",
             errAttRequired: "❌ Dodaj wymagany załącznik: {pole}.",
+            errNameRequired: "❌ Uzupełnij pole: {pole} (min. 2 znaki).",
             errAttRejected: "❌ Zgłoszenie z załącznikami nie zostało przyjęte. Odśwież stronę i spróbuj ponownie. Jeśli to się powtarza, napisz do admina ligi.",
             phFirstname: "np. Jan",
             phLastname: "np. Kowalski",
@@ -2446,6 +2448,7 @@
             attErrRead: "Could not read the image. Save it as JPG or PNG.",
             errAttWait: "⏳ Wait until the attachments are ready, then submit again.",
             errAttRequired: "❌ Add the required attachment: {pole}.",
+            errNameRequired: "❌ Fill in the field: {pole} (at least 2 characters).",
             errAttRejected: "❌ Your application with attachments was not accepted. Refresh the page and try again. If it keeps happening, contact a league admin.",
             headerTitle: "Registration Form",
             headerSubtitle: "Official registration for the new F1 2026/27 league season",
@@ -3526,6 +3529,16 @@
         const val = (block, id) => isBlockRemoved(block) ? '' : document.getElementById(id).value.trim();
         const firstname = val('firstname', 'firstname');
         const lastname = val('lastname', 'lastname');
+
+        // Imię i nazwisko są obowiązkowe: min. 2 znaki, spacje na początku i końcu się nie liczą.
+        const badName = [['firstname', firstname, 'lblFirstname'], ['lastname', lastname, 'lblLastname']]
+            .find(([block, value]) => !isBlockRemoved(block) && value.length < 2);
+        if (badName) {
+            errorAlert.innerText = langData[currentLang].errNameRequired.replace('{pole}', langData[currentLang][badName[2]]);
+            errorAlert.style.display = 'block';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+        }
         const birthdate = val('birthdate', 'birthdate'); // opcjonalne
         const gamertag = val('gamertag', 'gamertag').replace(/[\u0000-\u001f\u007f]/g, '');
         let discordTag = val('discord', 'discordTag').replace(/[^0-9]/g, '');
@@ -4543,6 +4556,7 @@
         attErrRead: "Załączniki — błąd odczytu zdjęcia",
         errAttWait: "Błąd — załączniki jeszcze się przygotowują",
         errAttRequired: "Błąd — brak wymaganego załącznika ({pole} = nazwa)",
+        errNameRequired: "Błąd — brak imienia lub nazwiska ({pole} = nazwa pola)",
         errAttRejected: "Błąd — baza odrzuciła zgłoszenie z załącznikami"
     };
 
