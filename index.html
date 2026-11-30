@@ -7421,7 +7421,7 @@
     // =====================================================================
     const ATTACHMENTS = { speedtest: 'attSpeedtest', baku: 'attBaku', barcelona: 'attBarcelona', bahrain: 'attBahrain' };
     // Obowiązkowe załączniki, np. ['speedtest', 'baku', 'barcelona', 'bahrain']. Pusta lista = wszystkie opcjonalne.
-    const REQUIRED_ATTACHMENTS = [];
+    const REQUIRED_ATTACHMENTS = ['speedtest', 'baku', 'barcelona', 'bahrain'];
     const ATT_MAX_FILE = 20 * 1024 * 1024;
     const ATT_MAX_CHARS = 500000; // po zmniejszeniu; reguły bazy przyjmują do 600000 znaków
     const ATT_DATA_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+\/]+={0,2}$/;
