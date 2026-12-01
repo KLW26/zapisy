@@ -2178,11 +2178,11 @@
 <div class="page-editor-bar" id="pageEditorBar">
     <div class="peb-info">
         🎨 <strong>Tryb edycji strony</strong> · język: <strong id="pebLang">PL</strong> · formularz: <span id="pebSplit">—</span><br>
-        Rubryki i układ formularza edytujesz osobno dla każdego splitu — wybierz zakładkę Split 1 / Split 2. Teksty są wspólne.
+        Teksty, rubryki, układ i komunikaty edytujesz osobno dla każdego splitu — wybierz zakładkę Split 1 / Split 2, a zmiana dotyczy tylko jej. Napisy na samych zakładkach są wspólne.
     </div>
     <button type="button" class="btn-admin" style="background:#15803d;" onclick="openFieldDialog()">➕ Dodaj rubrykę</button>
     <button type="button" class="btn-admin" style="background:#b45309;" onclick="openNoticeDialog()">📢 Dodaj komunikat</button>
-    <button type="button" class="btn-admin btn-ghost" id="pebCopyBtn" onclick="copyFormFromOtherSplit()">⧉ Kopiuj rubryki z drugiego splitu</button>
+    <button type="button" class="btn-admin btn-ghost" id="pebCopyBtn" onclick="copyFormFromOtherSplit()">⧉ Kopiuj rubryki i teksty z drugiego splitu</button>
     <button type="button" class="btn-admin btn-ghost" onclick="openTextsDrawer()">📝 Wszystkie teksty</button>
     <button type="button" class="btn-admin btn-ghost" onclick="resetPageToDefaults()">↺ Domyślne</button>
     <button type="button" class="btn-admin btn-ghost" onclick="cancelPageEdit()">Anuluj</button>
@@ -2226,8 +2226,8 @@
             <div class="form-group">
                 <label for="nmWhere">Gdzie</label>
                 <select id="nmWhere">
-                    <option value="page">Na stronie — widzą wszyscy</option>
                     <option value="split" id="nmWhereSplit">Tylko w formularzu Split 1</option>
+                    <option value="page">Na stronie — w obu splitach</option>
                 </select>
             </div>
         </div>
@@ -2309,8 +2309,8 @@
 
 <div class="texts-drawer" id="textsDrawer">
     <div class="td-head">
-        <h3><span>📝 Wszystkie teksty · <span id="tdLang">PL</span></span><button type="button" class="td-close" onclick="closeTextsDrawer()">✕</button></h3>
-        <p>Także komunikaty, które pojawiają się tylko w niektórych sytuacjach. Fragmenty w {nawiasach} są podmieniane automatycznie — zostaw je w tekście. Wersję angielską edytujesz po przełączeniu języka 🌐.</p>
+        <h3><span>📝 Wszystkie teksty · <span id="tdLang">PL</span> · <span id="tdSplit">Split</span></span><button type="button" class="td-close" onclick="closeTextsDrawer()">✕</button></h3>
+        <p>Zmiany dotyczą wybranego splitu (zakładka Split 1 / Split 2 na stronie). Także komunikaty, które pojawiają się tylko w niektórych sytuacjach. Fragmenty w {nawiasach} są podmieniane automatycznie — zostaw je w tekście. Wersję angielską edytujesz po przełączeniu języka 🌐.</p>
         <input type="text" id="tdSearch" placeholder="Szukaj tekstu..." oninput="renderTextsDrawer()">
     </div>
     <div class="td-list" id="tdList"></div>
@@ -2569,9 +2569,10 @@
         });
     }
 
-    function updateLanguageUI() {
+    // Napisy na stronie z bieżącego słownika (langData): etykiety, szare podpowiedzi, przełącznik motywu.
+    function applyStaticTexts() {
         document.getElementById('langToggleText').textContent = currentLang.toUpperCase();
-        
+
         document.querySelectorAll('[data-i18n]').forEach(el => {
             const key = el.getAttribute('data-i18n');
             if (langData[currentLang][key]) {
@@ -2585,6 +2586,9 @@
         });
 
         updateThemeLabel();
+    }
+    function updateLanguageUI() {
+        applyStaticTexts();
         refreshCustomLanguage(); // własne rubryki i dodane opcje list
     }
 
@@ -3289,7 +3293,9 @@
         if (sel.value === split) return;
         closeTextPopover();
         sel.value = split;
-        updateGridSlotsTracker(); // → przełącza rubryki formularza (syncSplitForm) i zakładki
+        updateGridSlotsTracker(); // → przełącza rubryki i teksty formularza (syncSplitForm) i zakładki
+        const drawer = document.getElementById('textsDrawer');
+        if (drawer && drawer.classList.contains('visible')) renderTextsDrawer();
     }
 
     // Link z #split1 / #split2 przełącza zakładkę także bez przeładowania (ważne, gdy zakładki zostały usunięte ze strony).
@@ -4410,7 +4416,7 @@
         catch (err) { console.warn('Discord: błąd tworzenia grafiki', err); return; }
         // Błąd odczytu zdjęć nie blokuje karty — zdjęcia zostaną dosłane przy następnym sprawdzeniu.
         let attached = null;
-        try { attached = await discordAttachments(driverId); }
+        try { attached = await discordAttachments(driverId, SPLIT_KEY[driverSplit]); }
         catch (err) { console.warn('Discord: nie udało się pobrać załączników', err); }
         const files = attached ? attached.files : [];
         // Pierwsza wiadomość to karta zgłoszenia i wzmianka, która pinguje wyłącznie tego kierowcę.
@@ -4666,21 +4672,46 @@
     }
 
     // ---------- teksty ----------
-    function applyTexts(texts = {}) {
+    // Słownik = teksty domyślne ← wspólne (starsze zapisy) ← nadpisania wybranego splitu (splits.sX.texts).
+    function applyTexts(texts = {}, splitTexts = {}) {
         Object.keys(DEFAULT_TEXTS).forEach(lang => {
-            langData[lang] = { ...DEFAULT_TEXTS[lang], ...((texts && texts[lang]) || {}) };
+            langData[lang] = { ...DEFAULT_TEXTS[lang], ...((texts && texts[lang]) || {}), ...((splitTexts && splitTexts[lang]) || {}) };
         });
+    }
+    function normalizeTexts(raw) {
+        const out = { pl: {}, en: {} };
+        Object.keys(out).forEach(lang => {
+            const t = raw && raw[lang];
+            if (t && typeof t === 'object') {
+                Object.entries(t).forEach(([k, v]) => { if (typeof v === 'string' && v.trim() && k in DEFAULT_TEXTS[lang]) out[lang][k] = v; });
+            }
+        });
+        return out;
+    }
+    // Napisy z paska zakładek są wspólne dla obu splitów (zakładki widać w każdym splicie tak samo).
+    let sharedKeysCache = null;
+    function sharedTextKeys() {
+        if (!sharedKeysCache) {
+            sharedKeysCache = new Set();
+            document.querySelectorAll('[data-block="splitTabs"] [data-i18n]').forEach(el => sharedKeysCache.add(el.dataset.i18n));
+            document.querySelectorAll('[data-block="splitTabs"] [data-text-keys]').forEach(el => el.dataset.textKeys.split(',').forEach(k => sharedKeysCache.add(k)));
+        }
+        return sharedKeysCache;
+    }
+    // Wspólny (albo domyślny) tekst — do niego wraca napis po wyczyszczeniu pola.
+    function baseTextFor(lang, key) {
+        const shared = (pageDraft ? pageDraft.texts : savedPageCustom.texts) || {};
+        return (shared[lang] || {})[key] ?? DEFAULT_TEXTS[lang][key];
+    }
+    // Gdzie zapisać zmianę tekstu: zakładki → wspólnie, reszta → tylko w wybranym splicie.
+    function draftTextStore(lang, key) {
+        return sharedTextKeys().has(key) ? pageDraft.texts[lang] : draftCfg().texts[lang];
     }
 
     function normalizeCustom(raw) {
         const out = { texts: { pl: {}, en: {} }, layout: {}, widths: {} };
         if (!raw || typeof raw !== 'object') { out.splits = normalizeSplits(null); out.pageHidden = {}; out.pageHiddenParts = {}; out.notices = []; return out; }
-        Object.keys(out.texts).forEach(lang => {
-            const t = raw.texts && raw.texts[lang];
-            if (t && typeof t === 'object') {
-                Object.entries(t).forEach(([k, v]) => { if (typeof v === 'string' && v.trim() && k in DEFAULT_TEXTS[lang]) out.texts[lang][k] = v; });
-            }
-        });
+        out.texts = normalizeTexts(raw.texts); // teksty wspólne (starsze zapisy i zakładki)
         if (raw.layout && typeof raw.layout === 'object') {
             Object.entries(raw.layout).forEach(([zone, ids]) => {
                 const arr = Array.isArray(ids) ? ids : (ids && typeof ids === 'object' ? Object.values(ids) : null);
@@ -4714,8 +4745,9 @@
     function setDraftText(key, value) {
         if (!pageDraft || !(key in DEFAULT_TEXTS[currentLang])) return;
         const lang = currentLang;
-        if (value === DEFAULT_TEXTS[lang][key]) delete pageDraft.texts[lang][key];
-        else pageDraft.texts[lang][key] = value;
+        const store = draftTextStore(lang, key); // tekst należy do wybranego splitu (poza paskiem zakładek)
+        if (value === baseTextFor(lang, key)) delete store[key];
+        else store[key] = value;
         langData[lang][key] = value;
     }
 
@@ -4748,6 +4780,8 @@
         ['s1', 's2'].forEach(k => {
             const c = pageDraft.splits[k] = { ...emptyFormConfig(), ...(pageDraft.splits[k] || {}) };
             ['fields', 'notices'].forEach(x => { if (!Array.isArray(c[x])) c[x] = []; });
+            if (!c.texts || typeof c.texts !== 'object') c.texts = { pl: {}, en: {} };
+            ['pl', 'en'].forEach(l => { if (!c.texts[l] || typeof c.texts[l] !== 'object') c.texts[l] = {}; });
         });
         if (!Array.isArray(pageDraft.notices)) pageDraft.notices = [];
         if (!pageDraft.texts.pl) pageDraft.texts.pl = {};
@@ -4892,7 +4926,7 @@
         if (!pageEditMode || !el) return;
         const key = el.dataset.i18n;
         let txt = el.textContent.replace(/\s+/g, ' ').trim();
-        if (!txt) txt = DEFAULT_TEXTS[currentLang][key]; // pusty napis zniknąłby ze strony — wraca domyślny
+        if (!txt) txt = baseTextFor(currentLang, key); // pusty napis zniknąłby ze strony — wraca wspólny / domyślny
         if (el.textContent !== txt) el.textContent = txt;
         setDraftText(key, txt);
         syncTextKey(key, el);
@@ -4998,7 +5032,7 @@
         if (popoverMode === 'customOptions') return applyCustomOptionsPopover();
         document.querySelectorAll('#tpFields input').forEach(inp => {
             const key = inp.dataset.key;
-            const v = inp.value.replace(/\s+/g, ' ').trim() || DEFAULT_TEXTS[currentLang][key];
+            const v = inp.value.replace(/\s+/g, ' ').trim() || baseTextFor(currentLang, key);
             setDraftText(key, v);
             syncTextKey(key, null);
         });
@@ -5038,9 +5072,9 @@
             item.className = 'td-item';
             const label = document.createElement('span');
             const markChanged = () => {
-                const changed = key in pageDraft.texts[currentLang];
+                const changed = key in draftTextStore(currentLang, key);
                 item.classList.toggle('changed', changed);
-                label.innerHTML = `${escapeHtml(desc)}${changed ? ' <em>· zmienione</em>' : ''}`;
+                label.innerHTML = `${escapeHtml(desc)}${changed ? ' <em>· zmienione</em>' : ''}${sharedTextKeys().has(key) ? ' <em>· wspólne dla obu splitów</em>' : ''}`;
             };
             const ta = document.createElement('textarea');
             ta.value = val;
@@ -5051,7 +5085,7 @@
                 markChanged();
             });
             ta.addEventListener('change', () => {
-                if (!ta.value.trim()) { ta.value = DEFAULT_TEXTS[currentLang][key]; setDraftText(key, ta.value); syncTextKey(key, null); markChanged(); }
+                if (!ta.value.trim()) { ta.value = baseTextFor(currentLang, key); setDraftText(key, ta.value); syncTextKey(key, null); markChanged(); }
             });
             markChanged();
             item.append(label, ta);
@@ -5228,7 +5262,7 @@
     const SPLIT_KEY = { "Split 1": 's1', "Split 2": 's2' };
     const SPLIT_BY_KEY = { s1: "Split 1", s2: "Split 2" };
 
-    function emptyFormConfig() { return { layout: null, widths: {}, hidden: {}, hiddenParts: {}, audience: {}, options: {}, fields: [], notices: [] }; }
+    function emptyFormConfig() { return { layout: null, widths: {}, hidden: {}, hiddenParts: {}, audience: {}, options: {}, fields: [], notices: [], texts: { pl: {}, en: {} } }; }
 
     // Usunięte pojedyncze elementy: { idElementu: true }.
     function normalizePartsMap(src) {
@@ -5253,6 +5287,7 @@
             Object.entries(src.audience).forEach(([id, who]) => { if (['all', 'main', 'reserve'].includes(who) && canTargetAudience(id) && who !== defaultAudience(id)) out.audience[id] = who; });
         }
         out.notices = normalizeNotices(src.notices); // komunikaty tylko w formularzu tego splitu
+        out.texts = normalizeTexts(src.texts); // teksty tylko tego splitu (nadpisują wspólne)
         if (src.options && typeof src.options === 'object') {
             Object.keys(OPTION_FIELDS).forEach(field => {
                 const o = src.options[field];
@@ -5305,9 +5340,14 @@
         const key = activeSplitKey();
         if (!force && key === formSplitKey) return;
         if (pageEditMode && !source && formSplitKey && formSplitKey !== key) captureDraftForm(formSplitKey);
+        const switched = formSplitKey !== null && formSplitKey !== key; // prawdziwa zmiana zakładki (nie start strony)
         formSplitKey = key;
         const src = source || currentCustom(); // source: np. zapisana wersja przy „Anuluj”
         const cfg = src.splits[key];
+        // Teksty zależą od wybranego splitu: przełączenie zakładki podmienia napisy na całej stronie.
+        applyTexts(src.texts, cfg.texts);
+        applyStaticTexts();
+        if (switched) SPLITS.forEach(split => { if (splitIsOpen(split)) renderSplitTracker(split); }); // paski miejsc w tekstach nowego splitu
         renderCustomFields(cfg.fields);
         renderNoticesIn(formZone(), cfg.notices || []);
         applyHiddenBlocks(cfg.hidden);
@@ -5321,7 +5361,7 @@
 
     // Wszystko, co admin ustawił w edycji strony, nakładane na stronę.
     function applyCustomState(c) {
-        applyTexts(c.texts);
+        applyTexts(c.texts, ((c.splits || {})[activeSplitKey()] || {}).texts);
         renderNoticesIn(pageZone(), c.notices || []); // przed ułożeniem strefy, żeby trafiły na swoje miejsca
         getZones().filter(z => z.dataset.zone !== 'form').forEach(z => applyZoneOrder(z, (c.layout || {})[z.dataset.zone]));
         applyPageHidden(c.pageHidden || {});
@@ -5360,14 +5400,16 @@
         const other = split === "Split 1" ? "Split 2" : "Split 1";
         el.innerHTML = `${split === "Split 1" ? '🔴' : '🔵'} <strong>${split}</strong>`;
         const copyBtn = document.getElementById('pebCopyBtn');
-        if (copyBtn) copyBtn.textContent = `⧉ Kopiuj rubryki z ${other}`;
+        if (copyBtn) copyBtn.textContent = `⧉ Kopiuj rubryki i teksty z ${other}`;
+        const tdSplit = document.getElementById('tdSplit');
+        if (tdSplit) tdSplit.textContent = split;
     }
 
     function copyFormFromOtherSplit() {
         if (!pageEditMode) return;
         const key = activeSplitKey();
         const otherKey = key === 's1' ? 's2' : 's1';
-        if (!confirm(`Zastąpić rubryki i układ formularza ${SPLIT_BY_KEY[key]} ustawieniami z ${SPLIT_BY_KEY[otherKey]}?`)) return;
+        if (!confirm(`Zastąpić rubryki, układ, teksty i komunikaty formularza ${SPLIT_BY_KEY[key]} ustawieniami z ${SPLIT_BY_KEY[otherKey]}?`)) return;
         closeTextPopover();
         pageDraft.splits[key] = clone(pageDraft.splits[otherKey]);
         syncSplitForm(true);
@@ -6335,7 +6377,7 @@
         document.getElementById('nmTextPl').value = found ? found.n.pl : '';
         document.getElementById('nmTextEn').value = found ? found.n.en : '';
         document.getElementById('nmStyle').value = found ? found.n.style : 'info';
-        document.getElementById('nmWhere').value = found ? found.where : 'page';
+        document.getElementById('nmWhere').value = found ? found.where : 'split'; // nowy komunikat — tylko w wybranym splicie
         document.getElementById('nmWhereSplit').textContent = `Tylko w formularzu ${SPLIT_BY_KEY[activeSplitKey()]}`;
         updateNoticePreview();
         document.getElementById('noticeModalOverlay').classList.add('visible');
@@ -7677,12 +7719,14 @@
         } catch { return null; }
     }
     // Polski podpis pola — uwzględnia zmianę napisu przez admina w edycji strony.
-    const attachmentTitle = textKey => (savedPageCustom.texts.pl || {})[textKey] || DEFAULT_TEXTS.pl[textKey];
+    // Podpis zdjęcia: tekst splitu zgłoszenia → tekst wspólny → domyślny.
+    const attachmentTitle = (textKey, splitKey) =>
+        (((savedPageCustom.splits[splitKey] || {}).texts || {}).pl || {})[textKey] || (savedPageCustom.texts.pl || {})[textKey] || DEFAULT_TEXTS.pl[textKey];
 
     // Zdjęcia kierowcy do wiadomości na Discordzie (czyta je tylko zalogowany admin).
     // Brak uprawnień (stare reguły bazy) nie blokuje samego powiadomienia. Inne błędy rzucają wyjątek,
     // żeby nie wysłać wiadomości bez zdjęć tylko dlatego, że na chwilę zerwało połączenie.
-    async function discordAttachments(driverId) {
+    async function discordAttachments(driverId, splitKey) {
         if (!driverId) return { files: [], denied: false };
         const res = await dbFetch(`${firebaseBaseUrl}attachments/${driverId}.json`, { cache: 'no-store' });
         if (res.status === 401 || res.status === 403) {
@@ -7692,7 +7736,7 @@
         if (!res.ok) throw new Error(`Odczyt załączników: HTTP ${res.status}`);
         const data = await res.json();
         const files = Object.entries(ATTACHMENTS)
-            .map(([kind, textKey]) => ({ filename: `${kind}.jpg`, title: attachmentTitle(textKey), blob: attachmentBlob(data && data[kind]) }))
+            .map(([kind, textKey]) => ({ filename: `${kind}.jpg`, title: attachmentTitle(textKey, splitKey), blob: attachmentBlob(data && data[kind]) }))
             .filter(f => f.blob);
         return { files, denied: false };
     }
@@ -7765,7 +7809,7 @@
         });
         for (const id of missing.slice(0, 3)) {
             let attached;
-            try { attached = await discordAttachments(id); }
+            try { attached = await discordAttachments(id, SPLIT_KEY[splitOf(drivers[id])]); }
             catch (err) { console.warn(err); discordFileFailures[id] = (discordFileFailures[id] || 0) + 1; continue; }
             if (attached.denied) return true;
             // Nic poprawnego do wysłania — zapamiętujemy, żeby nie pobierać tego co chwilę.
@@ -7828,7 +7872,7 @@
             const item = document.createElement('div');
             item.className = 'att-view-item';
             const title = document.createElement('strong');
-            title.textContent = attachmentTitle(textKey);
+            title.textContent = attachmentTitle(textKey, SPLIT_KEY[splitOf(globalDriversList.find(x => x.id === id) || {})]);
             item.appendChild(title);
             const data = files && files[kind];
             // Pokazujemy wyłącznie poprawny JPEG.
@@ -7949,7 +7993,7 @@
             if (typeof hook !== 'string' || !WEBHOOK_RE.test(hook)) return;
             const card = signupCard(d, false);
             const files = Object.entries(ATTACHMENTS)
-                .map(([kind, textKey]) => ({ filename: `${kind}.jpg`, title: attachmentTitle(textKey), blob: attachmentBlob(attachments[kind]) }))
+                .map(([kind, textKey]) => ({ filename: `${kind}.jpg`, title: attachmentTitle(textKey, SPLIT_KEY[d.split]), blob: attachmentBlob(attachments[kind]) }))
                 .filter(f => f.blob);
             const pingId = /^\d{17,20}$/.test(d.discordTag || '') ? d.discordTag : '';
             const message = new FormData();
