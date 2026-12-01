@@ -1377,6 +1377,12 @@
         body.page-edit-mode [data-block].block-removed { outline-color: rgba(185, 28, 28, 0.7) !important; }
         .block-tools .bt-hide, .block-tools .bt-del { background: #b91c1c; cursor: pointer; }
         .block-tools .bt-hide.is-off { background: #15803d; }
+        /* Widoczność wg roli: poza edycją ramka znika, w edycji widać wszystkie. */
+        body:not(.page-edit-mode) [data-block].block-off-role { display: none !important; }
+        body.page-edit-mode .block-tools select.bt-audience { pointer-events: auto; cursor: pointer; width: auto; height: auto; min-height: 0; margin: 0; padding: 3px 4px; font-family: 'Inter', sans-serif; font-size: 0.7rem; background: #334155; color: #fff; }
+        @media (max-width: 768px) { .block-tools .bt-handle { max-width: 84px; overflow: hidden; text-overflow: ellipsis; } }
+        body.page-edit-mode .block-tools select.bt-audience.is-limited { background: #b45309; }
+        .block-tools select.bt-audience option { background: #1e293b; color: #fff; }
         .block-tools .bt-gear, .block-tools .bt-opts { background: #334155; cursor: pointer; }
         .block-tools .bt-gear:hover, .block-tools .bt-opts:hover { background: #1e293b; }
         body.page-edit-mode .custom-field { cursor: pointer; }
@@ -2281,6 +2287,14 @@
                 <textarea id="fmOptionsEn" rows="3"></textarea>
             </div>
         </div>
+        <div class="form-group">
+            <label for="fmAudience">Dla kogo widoczna</label>
+            <select id="fmAudience">
+                <option value="all">Wszyscy (skład główny i rezerwa)</option>
+                <option value="main">Tylko skład główny</option>
+                <option value="reserve">Tylko rezerwa</option>
+            </select>
+        </div>
         <label class="split-toggle-label" for="fmRequired" style="margin-bottom:8px;">
             <input type="checkbox" id="fmRequired">
             <span id="fmRequiredText">Pole obowiązkowe</span>
@@ -2914,6 +2928,7 @@
             group.classList.remove('visible');
             document.getElementById('reserveInterestMain').checked = false;
         }
+        applyAudience(); // rubryki widoczne tylko dla wybranej roli
     });
 
     document.getElementById('driverSplit').addEventListener('change', function() {
@@ -3182,6 +3197,7 @@
         // Gdy w tym splicie zostaje tylko jedna rola, lista jest na niej zablokowana.
         roleSel.disabled = !(av.mainAvail && av.reserveAvail);
 
+        applyAudience();
         renderSplitTabs();
 
         // 3. Komunikaty.
@@ -3517,7 +3533,7 @@
 
         // „Wybór kilku opcji” oznaczony jako obowiązkowy — przeglądarka sama tego nie sprawdzi.
         const missingMulti = (savedPageCustom.splits[activeSplitKey()].fields || [])
-            .find(f => f.type === 'multi' && f.required && !(readCustomValue(f) || []).length);
+            .find(f => f.type === 'multi' && f.required && !isBlockRemoved(f.id) && !(readCustomValue(f) || []).length);
         if (missingMulti) {
             errorAlert.innerText = langData[currentLang].errMultiRequired.replace('{pole}', cfLabel(missingMulti));
             errorAlert.style.display = 'block';
@@ -5126,6 +5142,7 @@
     //  settings/pageCustom (oprócz texts / layout / widths):
     //    hidden:  { idRamki: true }                                       — usunięte wbudowane rubryki
     //    options: { platform | asysty: { hidden: [wartość], extra: [{ v, pl, en }] } }
+    //    audience: { idRamki: 'main' | 'reserve' }                       — widoczne tylko dla tej roli (brak = wszyscy)
     //    fields:  [{ id: "f_…", type, pl, en, required, options: [{ pl, en }] }] — własne rubryki
     //  Odpowiedzi kierowców na własne rubryki: drivers/<id>/extra/<id rubryki>.
     // =====================================================================
@@ -5166,6 +5183,9 @@
     const CHOICE_TYPES = ['select', 'radio', 'multi']; // rubryki z opcjami (można je dodawać / usuwać przez ☰ Opcje)
     const OPTIONAL_SUFFIX = { pl: ' (opcjonalnie)', en: ' (optional)' };
     const CHOOSE_PLACEHOLDER = { pl: 'Wybierz…', en: 'Choose…' };
+    // Ramki, dla których można wybrać, kto je widzi (oprócz nich — wszystkie własne rubryki).
+    const AUDIENCE_BLOCKS = ['firstname', 'lastname', 'gamertag', 'discord', 'birthdate', 'platform', 'assists', 'device', 'attachments', 'rules'];
+    function canTargetAudience(id) { return AUDIENCE_BLOCKS.includes(id) || /^f_[a-z0-9]+$/.test(id); }
 
     const toArr = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
     const str = v => typeof v === 'string' ? v : '';
@@ -5180,7 +5200,7 @@
     const SPLIT_KEY = { "Split 1": 's1', "Split 2": 's2' };
     const SPLIT_BY_KEY = { s1: "Split 1", s2: "Split 2" };
 
-    function emptyFormConfig() { return { layout: null, widths: {}, hidden: {}, hiddenParts: {}, options: {}, fields: [], notices: [] }; }
+    function emptyFormConfig() { return { layout: null, widths: {}, hidden: {}, hiddenParts: {}, audience: {}, options: {}, fields: [], notices: [] }; }
 
     // Usunięte pojedyncze elementy: { idElementu: true }.
     function normalizePartsMap(src) {
@@ -5201,6 +5221,9 @@
             Object.entries(src.hidden).forEach(([id, v]) => { if (v === true && id in HIDEABLE_BLOCKS) out.hidden[id] = true; });
         }
         out.hiddenParts = normalizePartsMap(src.hiddenParts);
+        if (src.audience && typeof src.audience === 'object') {
+            Object.entries(src.audience).forEach(([id, who]) => { if ((who === 'main' || who === 'reserve') && canTargetAudience(id)) out.audience[id] = who; });
+        }
         out.notices = normalizeNotices(src.notices); // komunikaty tylko w formularzu tego splitu
         if (src.options && typeof src.options === 'object') {
             Object.keys(OPTION_FIELDS).forEach(field => {
@@ -5260,6 +5283,7 @@
         renderCustomFields(cfg.fields);
         renderNoticesIn(formZone(), cfg.notices || []);
         applyHiddenBlocks(cfg.hidden);
+        applyAudience(cfg.audience);
         applyHiddenParts(src.pageHiddenParts || {}, cfg.hiddenParts || {});
         applySelectOptions(cfg.options);
         applyZoneOrder(formZone(), cfg.layout);
@@ -5326,7 +5350,11 @@
         const block = document.querySelector(`[data-block="${id}"]`);
         if (!block) return;
         block.classList.toggle('block-removed', off);
-        // Ukryte pole nie może być wymagane — inaczej przeglądarka nie wyśle formularza.
+        syncBlockRequired(block);
+    }
+    // Ukryte pole (usunięte albo nie dla tej roli) nie może być wymagane — inaczej przeglądarka nie wyśle formularza.
+    function syncBlockRequired(block) {
+        const off = block.classList.contains('block-removed') || block.classList.contains('block-off-role');
         block.querySelectorAll('input, select, textarea').forEach(el => {
             if (off) { if (el.required) { el.dataset.wasRequired = '1'; el.required = false; } }
             else if (el.dataset.wasRequired) { el.required = true; delete el.dataset.wasRequired; }
@@ -5349,7 +5377,27 @@
     }
     function isBlockRemoved(id) {
         const b = document.querySelector(`[data-block="${id}"]`);
-        return !!b && b.classList.contains('block-removed');
+        return !!b && (b.classList.contains('block-removed') || b.classList.contains('block-off-role'));
+    }
+
+    // ---------- widoczność wg roli (skład główny / rezerwa) ----------
+    function applyAudience(audience = activeCfg().audience) {
+        const role = document.getElementById('driverRole').value === 'Rezerwowy' ? 'reserve' : 'main';
+        zoneBlocks(formZone()).forEach(block => {
+            const id = block.dataset.block;
+            if (!canTargetAudience(id)) return;
+            const who = (audience || {})[id];
+            block.classList.toggle('block-off-role', !!who && who !== role);
+            syncBlockRequired(block);
+        });
+        document.querySelectorAll('.bt-audience').forEach(s => s._update && s._update());
+    }
+    function setDraftAudience(id, who) {
+        const cfg = draftCfg();
+        if (!cfg.audience) cfg.audience = {};
+        if (who === 'main' || who === 'reserve') cfg.audience[id] = who;
+        else delete cfg.audience[id];
+        applyAudience(cfg.audience);
     }
 
     // ---------- opcje list (Platforma, Asysty) ----------
@@ -5576,6 +5624,7 @@
             }
             writeCustomValue(f, prev);
         });
+        applyAudience();
     }
 
     // Wartość rubryki do tabeli / Discorda / eksportu.
@@ -5589,6 +5638,7 @@
     function collectCustomAnswers() {
         const extra = {};
         (savedPageCustom.splits[activeSplitKey()].fields || []).forEach(f => {
+            if (isBlockRemoved(f.id)) return; // rubryka nie dla tej roli
             const v = readCustomValue(f);
             if (v === undefined) return;
             if (f.type === 'checkbox') extra[f.id] = v;
@@ -5625,6 +5675,7 @@
         document.getElementById('fmOptionsPl').value = f ? f.options.map(o => o.pl).join('\n') : '';
         document.getElementById('fmOptionsEn').value = f ? f.options.map(o => o.en).join('\n').replace(/\n+$/, '') : '';
         document.getElementById('fmRequired').checked = f ? f.required : false;
+        document.getElementById('fmAudience').value = (f && (draftCfg().audience || {})[f.id]) || 'all';
         document.getElementById('fmHint').textContent = f
             ? 'Zmiany zobaczą odwiedzający po kliknięciu „💾 Zapisz” na dolnym pasku. Odpowiedzi, które kierowcy już wysłali, zostają w bazie.'
             : 'Rubryka pojawi się nad regulaminem — potem możesz ją przeciągnąć za „⠿”. Odwiedzający zobaczą ją po kliknięciu „💾 Zapisz” na dolnym pasku.';
@@ -5671,6 +5722,7 @@
         const block = document.querySelector(`[data-custom-field="${id}"]`);
         if (block) block.classList.toggle('half', width === 'half');
         injectBlockTools();
+        setDraftAudience(id, document.getElementById('fmAudience').value);
         document.querySelectorAll('.bt-width').forEach(btn => btn._update && btn._update());
         closeFieldDialog();
         if (isNew && block) block.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -5681,6 +5733,7 @@
         if (!f) return;
         if (!confirm(`Usunąć rubrykę „${f.pl}”?\nOdpowiedzi, które kierowcy już wysłali, zostaną w bazie, ale przestaną być widoczne.`)) return;
         draftCfg().fields = draftCfg().fields.filter(x => x.id !== id);
+        if (draftCfg().audience) delete draftCfg().audience[id];
         renderCustomFields(draftCfg().fields);
     }
 
@@ -5930,6 +5983,19 @@
             const d = mk('bt-del', () => deleteNotice(id));
             d.textContent = '🗑 Usuń';
             d.title = 'Usuń ten komunikat';
+        }
+        if (canTargetAudience(id)) {
+            const sel = document.createElement('select');
+            sel.className = 'bt-audience';
+            sel.title = 'Dla kogo widoczna jest ta rubryka (w formularzu tego splitu)';
+            [['all', '👁 Wszyscy'], ['main', '👁 Skład główny'], ['reserve', '👁 Rezerwa']].forEach(([v, label]) => sel.add(new Option(label, v)));
+            sel._update = () => {
+                sel.value = (pageDraft && (draftCfg().audience || {})[id]) || 'all';
+                sel.classList.toggle('is-limited', sel.value !== 'all');
+            };
+            sel.addEventListener('change', () => setDraftAudience(id, sel.value));
+            sel._update();
+            tools.appendChild(sel);
         }
         if (block.dataset.customField) {
             const o = mk('bt-opts', () => { closeTextPopover(); openCustomOptionsEditor(id); });
