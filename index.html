@@ -1435,6 +1435,12 @@
         .texts-drawer .td-item { margin-bottom: 14px; }
         .texts-drawer .td-item span { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
         .texts-drawer .td-item span em { font-style: normal; color: #fb923c; font-weight: 600; }
+        .texts-drawer .td-reset { margin-top: 4px; padding: 3px 10px; font-size: 0.7rem; border-radius: 6px; border: 1px solid var(--glass-border); background: transparent; color: var(--text-muted); cursor: pointer; }
+        .texts-drawer .td-reset:hover { color: #fb923c; border-color: #fb923c; }
+        .texts-drawer .td-reset[hidden] { display: none; }
+        .texts-drawer .td-split-reset { margin: 0 0 10px; padding: 6px 12px; font-size: 0.75rem; border-radius: 8px; }
+        .peb-legacy { display: none; margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: rgba(251,146,60,.14); border: 1px solid rgba(251,146,60,.5); font-size: 0.78rem; }
+        .peb-legacy.visible { display: block; }
         .texts-drawer textarea {
             width: 100%;
             min-height: 42px;
@@ -2179,6 +2185,7 @@
     <div class="peb-info">
         🎨 <strong>Tryb edycji strony</strong> · język: <strong id="pebLang">PL</strong> · formularz: <span id="pebSplit">—</span><br>
         Teksty, rubryki, układ i komunikaty edytujesz osobno dla każdego splitu — wybierz zakładkę Split 1 / Split 2, a zmiana dotyczy tylko jej. Napisy na samych zakładkach są wspólne.
+        <div class="peb-legacy" id="pebLegacy">ℹ️ Teksty zapisane w starszej wersji były wspólne, więc oba splity pokazywały to samo. Skopiowałem je do obu splitów — w tym, który ma być inny, popraw tekst albo kliknij „📝 Wszystkie teksty” → „↺ domyślny” przy danym tekście. Po „Zapisz” ta informacja znika.</div>
     </div>
     <button type="button" class="btn-admin" style="background:#15803d;" onclick="openFieldDialog()">➕ Dodaj rubrykę</button>
     <button type="button" class="btn-admin" style="background:#b45309;" onclick="openNoticeDialog()">📢 Dodaj komunikat</button>
@@ -2311,6 +2318,7 @@
     <div class="td-head">
         <h3><span>📝 Wszystkie teksty · <span id="tdLang">PL</span> · <span id="tdSplit">Split</span></span><button type="button" class="td-close" onclick="closeTextsDrawer()">✕</button></h3>
         <p>Zmiany dotyczą wybranego splitu (zakładka Split 1 / Split 2 na stronie). Także komunikaty, które pojawiają się tylko w niektórych sytuacjach. Fragmenty w {nawiasach} są podmieniane automatycznie — zostaw je w tekście. Wersję angielską edytujesz po przełączeniu języka 🌐.</p>
+        <button type="button" class="btn-admin btn-ghost td-split-reset" onclick="resetSplitTexts()">↺ Domyślne teksty tego splitu</button>
         <input type="text" id="tdSearch" placeholder="Szukaj tekstu..." oninput="renderTextsDrawer()">
     </div>
     <div class="td-list" id="tdList"></div>
@@ -4698,8 +4706,31 @@
         }
         return sharedKeysCache;
     }
+    // Starsze zapisy trzymały wszystkie teksty wspólnie dla obu splitów, więc zmiana w Split 2 była widoczna w Split 1.
+    // Poza napisami zakładek kopiujemy je do OBU splitów (jeśli split nie ma własnej wersji) i czyścimy pole wspólne.
+    // Dzięki temu dalsze zmiany w jednym splicie nie ruszają drugiego, a „tekst domyślny” jest naprawdę domyślny.
+    // Zwraca liczbę przeniesionych tekstów (0 = nic do przenoszenia, zapis jest już nowy).
+    function splitLegacyTexts(c) {
+        const shared = sharedTextKeys();
+        let moved = 0;
+        ['pl', 'en'].forEach(lang => {
+            Object.keys(c.texts[lang]).forEach(key => {
+                if (shared.has(key)) return;
+                ['s1', 's2'].forEach(s => {
+                    const own = c.splits[s].texts[lang];
+                    if (!(key in own)) own[key] = c.texts[lang][key];
+                });
+                delete c.texts[lang][key];
+                moved++;
+            });
+        });
+        return moved;
+    }
     // Wspólny (albo domyślny) tekst — do niego wraca napis po wyczyszczeniu pola.
     function baseTextFor(lang, key) {
+        // Napisy zakładek zapisujemy właśnie we wspólnym polu, więc ich „bazą” jest tylko tekst domyślny
+        // (inaczej samo kliknięcie zakładki w edycji uznałoby własny napis za równy bazie i go skasowało).
+        if (sharedTextKeys().has(key)) return DEFAULT_TEXTS[lang][key];
         const shared = (pageDraft ? pageDraft.texts : savedPageCustom.texts) || {};
         return (shared[lang] || {})[key] ?? DEFAULT_TEXTS[lang][key];
     }
@@ -4722,6 +4753,7 @@
             Object.entries(raw.widths).forEach(([id, w]) => { if (w === 'half' || w === 'full') out.widths[id] = w; });
         }
         out.splits = normalizeSplits(raw); // rubryki i układ formularza — osobno dla Split 1 i Split 2
+        out.legacyTexts = splitLegacyTexts(out); // starsze, wspólne teksty → własna kopia w każdym splicie
         out.pageHidden = normalizePageHidden(raw.pageHidden); // usunięte elementy wspólne dla całej strony
         out.pageHiddenParts = normalizePartsMap(raw.pageHiddenParts); // usunięte pojedyncze elementy poza formularzem
         out.notices = normalizeNotices(raw.notices); // komunikaty na stronie (oba splity)
@@ -4749,6 +4781,29 @@
         if (value === baseTextFor(lang, key)) delete store[key];
         else store[key] = value;
         langData[lang][key] = value;
+    }
+
+    // Jeden tekst wraca do domyślnego (albo wspólnego z zakładek) w wybranym splicie i języku.
+    function resetDraftText(key) {
+        if (!pageDraft || !(key in DEFAULT_TEXTS[currentLang])) return;
+        delete draftTextStore(currentLang, key)[key];
+        langData[currentLang][key] = baseTextFor(currentLang, key);
+        syncTextKey(key, null);
+    }
+
+    // Wszystkie teksty wybranego splitu (PL i EN) wracają do domyślnych; drugi split się nie zmienia.
+    function resetSplitTexts() {
+        if (!pageEditMode) return;
+        const key = activeSplitKey();
+        if (!confirm(`Przywrócić domyślne teksty ${SPLIT_BY_KEY[key]} (PL i EN)?\nTeksty drugiego splitu zostają bez zmian. Zmiana zadziała dopiero po kliknięciu „Zapisz”.`)) return;
+        blurActiveEditable();
+        closeTextPopover();
+        draftCfg().texts = { pl: {}, en: {} };
+        applyTexts(pageDraft.texts, draftCfg().texts);
+        applyStaticTexts();
+        SPLITS.forEach(split => { if (splitIsOpen(split)) renderSplitTracker(split); });
+        updateGridSlotsTracker();
+        if (document.getElementById('textsDrawer').classList.contains('visible')) renderTextsDrawer();
     }
 
     // Odświeża wszystkie miejsca, gdzie występuje dany tekst (poza elementem, w którym właśnie piszesz).
@@ -4794,6 +4849,8 @@
         updateEditorSplitLabel();
         renderSplitTabs();
         pageDraftStart = draftSnapshot();
+        const legacyNote = document.getElementById('pebLegacy');
+        if (legacyNote) legacyNote.classList.toggle('visible', (savedPageCustom.legacyTexts || 0) > 0);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -5071,11 +5128,22 @@
             const item = document.createElement('div');
             item.className = 'td-item';
             const label = document.createElement('span');
+            const resetBtn = document.createElement('button');
+            resetBtn.type = 'button';
+            resetBtn.className = 'td-reset';
+            resetBtn.textContent = '↺ domyślny';
+            resetBtn.title = 'Przywróć domyślny tekst (tylko w tym splicie)';
             const markChanged = () => {
                 const changed = key in draftTextStore(currentLang, key);
                 item.classList.toggle('changed', changed);
+                resetBtn.hidden = !changed;
                 label.innerHTML = `${escapeHtml(desc)}${changed ? ' <em>· zmienione</em>' : ''}${sharedTextKeys().has(key) ? ' <em>· wspólne dla obu splitów</em>' : ''}`;
             };
+            resetBtn.addEventListener('click', () => {
+                resetDraftText(key);
+                ta.value = langData[currentLang][key];
+                markChanged();
+            });
             const ta = document.createElement('textarea');
             ta.value = val;
             ta.rows = Math.min(5, Math.max(1, Math.ceil(val.length / 48)));
@@ -5088,7 +5156,7 @@
                 if (!ta.value.trim()) { ta.value = baseTextFor(currentLang, key); setDraftText(key, ta.value); syncTextKey(key, null); markChanged(); }
             });
             markChanged();
-            item.append(label, ta);
+            item.append(label, ta, resetBtn);
             list.appendChild(item);
         });
         if (!list.children.length) list.innerHTML = '<div style="color:var(--text-muted); font-size:0.85rem;">Brak tekstów pasujących do wyszukiwania.</div>';
