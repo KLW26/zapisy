@@ -1781,7 +1781,7 @@
             <button type="button" class="lg-rules-link" id="lgRulesLink" hidden></button>
         </div>
 
-        <div class="reserve-interest-group" id="reserveInterestGroup" data-block="reserveInterest" data-block-name="Rezerwa: chęć jazdy w gł. splicie" data-edit-note="widoczne po wybraniu roli Rezerwowy">
+        <div class="reserve-interest-group" id="reserveInterestGroup" data-block="reserveInterest" data-block-name="Opcjonalne: chęć jazdy">
             <input type="checkbox" id="reserveInterestMain">
             <label for="reserveInterestMain"><span class="reserve-interest-badge" data-i18n="reserveBadge" data-part="reserveBadge" data-part-name="Plakietka">Opcjonalne</span> <span data-i18n="lblReserveInterest" data-part="reserveText" data-part-name="Tekst">Jestem zainteresowany/a jazdą w głównym splicie, jeśli zwolni się miejsce w składzie podstawowym.</span></label>
         </div>
@@ -1869,7 +1869,7 @@
                             <th>Platforma</th>
                             <th>Kontroler</th>
                             <th>Asysty</th>
-                            <th id="thWantsMain">Gł. Split</th>
+                            <th id="thWantsMain">Chęć jazdy</th>
                             <th>Akcje</th>
                         </tr>
                     </thead>
@@ -2130,7 +2130,7 @@
 
             <div class="reserve-interest-group visible" id="editReserveInterestGroup">
                 <div class="form-group" style="margin-bottom:0;">
-                    <label for="editReserveWantsMain">⭐ Chęć jazdy w głównym splicie</label>
+                    <label for="editReserveWantsMain">⭐ Chęć jazdy (pole „Opcjonalne”)</label>
                     <select id="editReserveWantsMain">
                         <option value="tak">✅ Tak</option>
                         <option value="nie">❌ Nie</option>
@@ -2921,13 +2921,6 @@
     }
 
     document.getElementById('driverRole').addEventListener('change', function() {
-        const group = document.getElementById('reserveInterestGroup');
-        if (this.value === "Rezerwowy") {
-            group.classList.add('visible');
-        } else {
-            group.classList.remove('visible');
-            document.getElementById('reserveInterestMain').checked = false;
-        }
         applyAudience(); // rubryki widoczne tylko dla wybranej roli
     });
 
@@ -3613,7 +3606,7 @@
 
         submitBtn.innerText = langData[currentLang].btnSaving;
 
-        const reserveWantsMain = driverStatus === "Rezerwowy" && !isBlockRemoved('reserveInterest') && document.getElementById('reserveInterestMain').checked;
+        const reserveWantsMain = !isBlockRemoved('reserveInterest') && document.getElementById('reserveInterestMain').checked;
 
         const newDriver = { 
             firstname, 
@@ -3922,7 +3915,7 @@
 
         el.dataset.original = value;
         if (field === 'driverStatus' || field === 'split') {
-            // Zmiana roli/splitu wpływa na inne kolumny (np. "Gł. Split") — przerysuj tabelę.
+            // Zmiana roli/splitu wpływa na inne kolumny (np. „Chęć jazdy”) — przerysuj tabelę.
             filterAdminTable();
             const fresh = document.querySelector(`#adminTableBody tr[data-id="${CSS.escape(id)}"] [data-field="${field}"]`);
             if (fresh) flashCell(fresh, 'cell-ok');
@@ -3955,7 +3948,7 @@
             const taken = globalDriversList.filter(d => d.id !== id && d.driverStatus === "Główny" && splitOf(d) === nextSplit).length;
             if (!isUnlimited(nextSplit) && taken >= seatsFor(nextSplit) && !confirm(`W ${nextSplit} jest już ${taken}/${seatsFor(nextSplit)} kierowców głównych. Czy mimo to dodać tego kierowcę do składu głównego?`)) return false;
         }
-        if (patch.driverStatus === "Główny") patch.reserveWantsMain = false;
+        if (patch.driverStatus === "Główny" && !mainAskedInterest(nextSplit)) patch.reserveWantsMain = false;
 
         try {
             const res = await dbFetch(`${firebaseBaseUrl}drivers/${id}.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
@@ -4060,7 +4053,7 @@
                 tr.appendChild(td(span));
             });
 
-            if (driver.driverStatus === "Rezerwowy") {
+            if (hasInterestAnswer(driver)) {
                 tr.appendChild(td(makeCellSelect(driver, 'reserveWantsMain')));
             } else {
                 const na = document.createElement('span'); na.className = 'cell-na'; na.textContent = 'N/D';
@@ -4107,16 +4100,17 @@
 
     let editingDriverId = null;
 
-    document.getElementById('editDriverRole').addEventListener('change', function() {
-        const group = document.getElementById('editReserveInterestGroup');
-        const select = document.getElementById('editReserveWantsMain');
-        if (this.value === "Rezerwowy") {
-            group.classList.add('visible');
-        } else {
-            group.classList.remove('visible');
-            if (select) select.value = "nie";
-        }
-    });
+    function syncEditInterest() {
+        const role = document.getElementById('editDriverRole').value;
+        const split = document.getElementById('editDriverSplit').value;
+        const driver = globalDriversList.find(d => d.id === editingDriverId);
+        // Zapisane „Tak” zostaje widoczne, dopóki nie zmieniasz kierowcy roli.
+        const show = role === "Rezerwowy" || mainAskedInterest(split) || !!(driver && driver.reserveWantsMain && driver.driverStatus === role);
+        document.getElementById('editReserveInterestGroup').classList.toggle('visible', show);
+        if (!show) document.getElementById('editReserveWantsMain').value = "nie";
+    }
+    document.getElementById('editDriverRole').addEventListener('change', syncEditInterest);
+    document.getElementById('editDriverSplit').addEventListener('change', syncEditInterest);
 
     function openEditModal(id) {
         const driver = globalDriversList.find(d => d.id === id);
@@ -4162,7 +4156,7 @@
         const deviceEl = document.querySelector('input[name="edit_input_device"]:checked');
         const device = deviceEl ? deviceEl.value : ((globalDriversList.find(d => d.id === editingDriverId) || {}).device || '');
         const asysty = document.getElementById('editAsysty').value;
-        const reserveWantsMain = driverStatus === "Rezerwowy" && document.getElementById('editReserveWantsMain').value === "tak";
+        const reserveWantsMain = document.getElementById('editReserveInterestGroup').classList.contains('visible') && document.getElementById('editReserveWantsMain').value === "tak";
 
         if (!firstname && !lastname && !gamertag && !discordTag) {
             alert("Uzupełnij przynajmniej jedno z pól: imię, nazwisko, gamertag albo Discord ID.");
@@ -4369,7 +4363,7 @@
             badges: [
                 ...(driverSplit ? [{ text: driverSplit.toUpperCase(), fill: splitColor }] : []),
                 isReserve ? { text: 'REZERWA', fill: '#f59e0b', ink: '#161200' } : { text: 'SKŁAD GŁÓWNY', fill: '#f4f5f7', ink: '#101116' },
-                ...(isReserve && reserveWantsMain ? [{ text: 'CHCE DO SKŁADU GŁÓWNEGO' }] : [])
+                ...(reserveWantsMain ? [{ text: 'CHĘĆ JAZDY: TAK' }] : [])
             ],
             tiles: [
                 { label: 'Platforma', value: platform },
@@ -4456,7 +4450,7 @@
         let txt = "=== EKSPORT BAZY KIEROWCÓW LIGI F1 ===\n\n";
         globalDriversList.forEach((d, i) => {
             const split = splitOf(d) || '—';
-            const wantsMain = d.driverStatus === "Rezerwowy" ? ` | Chce do gł. składu: ${d.reserveWantsMain ? 'Tak' : 'Nie'}` : '';
+            const wantsMain = hasInterestAnswer(d) ? ` | Chęć jazdy: ${d.reserveWantsMain ? 'Tak' : 'Nie'}` : '';
             const born = d.birthdate ? ` (ur. ${formatBirthdate(d.birthdate)})` : '';
             const hw = [d.platform, d.device ? `(${d.device})` : ''].filter(Boolean).join(' ') || '—';
             const custom = allCustomFields().map(f => { const v = formatCustomValue(f, (d.extra || {})[f.id]); return v ? ` | ${f.pl}: ${v}` : ''; }).join('');
@@ -4535,8 +4529,8 @@
         lblWheel: "Kontroler — kierownica",
         lblPad: "Kontroler — pad",
         lblRules: "Regulamin — tekst zgody",
-        reserveBadge: "Rezerwa — plakietka „Opcjonalne”",
-        lblReserveInterest: "Rezerwa — chęć jazdy w głównym splicie",
+        reserveBadge: "Chęć jazdy — plakietka „Opcjonalne”",
+        lblReserveInterest: "Chęć jazdy — tekst przy polu",
         btnSubmit: "Przycisk wysyłania",
         btnSaving: "Przycisk podczas wysyłania",
         successReg: "Komunikat — zapisano ({rola}, {split})",
@@ -5161,7 +5155,7 @@
         device: 'Kontroler',
         attachments: 'Załączniki',
         rules: 'Regulamin',
-        reserveInterest: 'Rezerwa: chęć jazdy w gł. splicie'
+        reserveInterest: 'Opcjonalne: chęć jazdy'
     };
     // Elementy wspólne dla całej strony (nad zakładkami albo same zakładki) — usuwane w obu splitach naraz.
     const GLOBAL_HIDEABLE = {
@@ -5185,7 +5179,17 @@
     const CHOOSE_PLACEHOLDER = { pl: 'Wybierz…', en: 'Choose…' };
     // Ramki, dla których można wybrać, kto je widzi (oprócz nich — wszystkie własne rubryki).
     const AUDIENCE_BLOCKS = ['firstname', 'lastname', 'gamertag', 'discord', 'birthdate', 'platform', 'assists', 'device', 'attachments', 'rules'];
-    function canTargetAudience(id) { return AUDIENCE_BLOCKS.includes(id) || /^f_[a-z0-9]+$/.test(id); }
+    function canTargetAudience(id) { return id === 'reserveInterest' || AUDIENCE_BLOCKS.includes(id) || /^f_[a-z0-9]+$/.test(id); }
+    // Bez ustawienia admina: „Opcjonalne: chęć jazdy” widzi rezerwa (jak dotąd), resztę — wszyscy.
+    function defaultAudience(id) { return id === 'reserveInterest' ? 'reserve' : 'all'; }
+    // Czy w zapisanym formularzu tego splitu pole „chęć jazdy” widzi też skład główny.
+    function mainAskedInterest(split) {
+        const cfg = savedPageCustom.splits[SPLIT_KEY[split]];
+        if (!cfg || (cfg.hidden || {}).reserveInterest) return false;
+        return ((cfg.audience || {}).reserveInterest || 'reserve') !== 'reserve';
+    }
+    // Czy przy tym kierowcy pokazywać odpowiedź (tabela, eksport).
+    function hasInterestAnswer(d) { return d.driverStatus === 'Rezerwowy' || !!d.reserveWantsMain || mainAskedInterest(splitOf(d)); }
 
     const toArr = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
     const str = v => typeof v === 'string' ? v : '';
@@ -5222,7 +5226,7 @@
         }
         out.hiddenParts = normalizePartsMap(src.hiddenParts);
         if (src.audience && typeof src.audience === 'object') {
-            Object.entries(src.audience).forEach(([id, who]) => { if ((who === 'main' || who === 'reserve') && canTargetAudience(id)) out.audience[id] = who; });
+            Object.entries(src.audience).forEach(([id, who]) => { if (['all', 'main', 'reserve'].includes(who) && canTargetAudience(id) && who !== defaultAudience(id)) out.audience[id] = who; });
         }
         out.notices = normalizeNotices(src.notices); // komunikaty tylko w formularzu tego splitu
         if (src.options && typeof src.options === 'object') {
@@ -5386,8 +5390,13 @@
         zoneBlocks(formZone()).forEach(block => {
             const id = block.dataset.block;
             if (!canTargetAudience(id)) return;
-            const who = (audience || {})[id];
-            block.classList.toggle('block-off-role', !!who && who !== role);
+            const who = (audience || {})[id] || defaultAudience(id);
+            const off = who !== 'all' && who !== role;
+            block.classList.toggle('block-off-role', off);
+            if (id === 'reserveInterest') {
+                block.classList.toggle('visible', !off);
+                if (off) document.getElementById('reserveInterestMain').checked = false;
+            }
             syncBlockRequired(block);
         });
         document.querySelectorAll('.bt-audience').forEach(s => s._update && s._update());
@@ -5395,7 +5404,7 @@
     function setDraftAudience(id, who) {
         const cfg = draftCfg();
         if (!cfg.audience) cfg.audience = {};
-        if (who === 'main' || who === 'reserve') cfg.audience[id] = who;
+        if (who !== defaultAudience(id)) cfg.audience[id] = who;
         else delete cfg.audience[id];
         applyAudience(cfg.audience);
     }
@@ -5990,7 +5999,7 @@
             sel.title = 'Dla kogo widoczna jest ta rubryka (w formularzu tego splitu)';
             [['all', '👁 Wszyscy'], ['main', '👁 Skład główny'], ['reserve', '👁 Rezerwa']].forEach(([v, label]) => sel.add(new Option(label, v)));
             sel._update = () => {
-                sel.value = (pageDraft && (draftCfg().audience || {})[id]) || 'all';
+                sel.value = (pageDraft && (draftCfg().audience || {})[id]) || defaultAudience(id);
                 sel.classList.toggle('is-limited', sel.value !== 'all');
             };
             sel.addEventListener('change', () => setDraftAudience(id, sel.value));
@@ -6820,10 +6829,10 @@
     }
     function buildCSV(list) {
         const custom = allCustomFields();
-        const head = ['Lp', 'Rola', 'Split', 'Zespół', 'Imię', 'Nazwisko', 'Data urodzenia', 'Gamertag', 'Discord ID', 'Platforma', 'Kontroler', 'Asysty', 'Chce do gł. składu', ...custom.map(f => f.pl)];
+        const head = ['Lp', 'Rola', 'Split', 'Zespół', 'Imię', 'Nazwisko', 'Data urodzenia', 'Gamertag', 'Discord ID', 'Platforma', 'Kontroler', 'Asysty', 'Chęć jazdy', ...custom.map(f => f.pl)];
         const rows = list.map((d, i) => {
             const cells = [i + 1, d.driverStatus, splitOf(d), d.team, d.firstname, d.lastname, formatBirthdate(d.birthdate), d.gamertag, null, d.platform, d.device, d.asysty,
-                d.driverStatus === 'Rezerwowy' ? (d.reserveWantsMain ? 'Tak' : 'Nie') : '', ...custom.map(f => formatCustomValue(f, (d.extra || {})[f.id]))].map(csvCell);
+                hasInterestAnswer(d) ? (d.reserveWantsMain ? 'Tak' : 'Nie') : '', ...custom.map(f => formatCustomValue(f, (d.extra || {})[f.id]))].map(csvCell);
             // Długi numer zapisany jako tekst — inaczej Excel zaokrągla ostatnie cyfry ID.
             cells[8] = /^\d+$/.test(d.discordTag || '') ? `="${d.discordTag}"` : csvCell(d.discordTag);
             return cells.join(';');
