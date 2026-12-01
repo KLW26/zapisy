@@ -1951,7 +1951,7 @@
                     </div>
                     <div class="current-unlock-info" id="whAnnInfo"></div>
                 </div>
-                <div class="fm-hint" style="margin-top:14px;">Adres trafia do prywatnej części bazy, widocznej tylko dla adminów. Nie wklejaj go do pliku strony. O nowych zgłoszeniach i automatycznym otwarciu zapisów informuje pośrednik (discord-worker.js), który ma własną kopię obu adresów — po zmianie webhooka zaktualizuj ją także tam.</div>
+                <div class="fm-hint" style="margin-top:14px;">Adres ogłoszeń trafia do prywatnej części bazy, widocznej tylko dla adminów. Adres zgłoszeń zapisuje się dodatkowo w części publicznej (signupHook) — formularz musi go znać, żeby sam wysłać zgłoszenie na Discorda, więc <b>może go odczytać każdy</b>. Nie wklejaj go do pliku strony. Gdy ktoś zacznie nim spamować: usuń webhook na Discordzie, utwórz nowy, wklej tutaj i kliknij „Zapisz”. (Gdy w pliku strony ustawiono adres pośrednika Discord, kopia publiczna nie powstaje.)</div>
             </div>
 
             <div class="admin-unlock-section">
@@ -2323,7 +2323,11 @@
     // Techniczny login konta admina w Firebase (nie musi to być prawdziwa skrzynka).
     // Panel pyta tylko o hasło. Ten adres musi być taki sam jak w Firebase Authentication.
     const ADMIN_LOGIN = "admin@liga-f1.example.com";
-    // Adres pośrednika Discord (discord-worker.js). Pusty = brak powiadomień o nowych zgłoszeniach.
+    // Zgłoszenia na Discorda bez otwartego panelu — dwa sposoby:
+    //  1) PUSTY adres (domyślnie): formularz sam wysyła zgłoszenie webhookiem z bazy (signupHook/url, patrz INSTRUKCJA),
+    //     a panel admina dosyła te, którym się nie udało.
+    //  2) Adres pośrednika Discord (discord-worker.js z Cloudflare), np. "https://klw-discord.twoja-nazwa.workers.dev" —
+    //     webhook zostaje wtedy ukryty i nie jest publikowany w bazie.
     const DISCORD_WORKER_URL = "";
     const firebaseBaseUrl = "https://zapisy-4af51-default-rtdb.europe-west1.firebasedatabase.app/";
     // Webhooki są w prywatnej części bazy i wczytują się dopiero po zalogowaniu admina.
@@ -2980,6 +2984,9 @@
         announcements: { input: 'whAnnInput', info: 'whAnnInfo', get: () => countdownWebhookUrl, set: v => { countdownWebhookUrl = v; } }
     };
     let webhooksFromDb = {};
+    // Kopia webhooka zgłoszeń dla formularza: signupHook/url (czytelna publicznie, zapisuje ją tylko admin).
+    // Gość wysyła nią zgłoszenie sam; po sukcesie zostawia znacznik signupHook/sent/<id>, żeby panel nie wysłał go drugi raz.
+    let publicSignupHook = '';
 
     function setWebhookInfo(kind, html) {
         const el = document.getElementById(WEBHOOKS[kind].info);
@@ -2989,8 +2996,13 @@
         Object.entries(WEBHOOKS).forEach(([kind, w]) => {
             const inp = document.getElementById(w.input);
             if (inp) inp.value = w.get();
+            const formInfo = kind === 'registrations' && !DISCORD_WORKER_URL && webhooksFromDb[kind]
+                ? (publicSignupHook && publicSignupHook === w.get()
+                    ? ' · ✅ formularz wysyła zgłoszenia sam'
+                    : ' · <span style="color:#fb923c;">⚠️ formularz jeszcze nie zna adresu — dodaj reguły z instrukcji i kliknij „Zapisz”</span>')
+                : '';
             setWebhookInfo(kind, webhooksFromDb[kind]
-                ? 'Aktualnie: <span>adres zapisany w bazie</span>'
+                ? `Aktualnie: <span>adres zapisany w bazie</span>${formInfo}`
                 : 'Aktualnie: <span style="color:#fb923c;">brak adresu — wklej webhook i kliknij „Zapisz”</span>');
         });
     }
@@ -3005,6 +3017,8 @@
                 if (typeof v[kind] === 'string' && WEBHOOK_RE.test(v[kind])) { w.set(v[kind]); webhooksFromDb[kind] = true; }
             });
         }
+        try { const pub = await publicGet('signupHook/url'); publicSignupHook = typeof pub === 'string' && WEBHOOK_RE.test(pub) ? pub : ''; }
+        catch { publicSignupHook = ''; }
         renderWebhookInputs();
     }
     async function saveWebhook(kind) {
@@ -3016,8 +3030,16 @@
             if (!res.ok) throw new Error();
             w.set(url);
             webhooksFromDb[kind] = true;
+            let copyFailed = false;
+            if (kind === 'registrations' && !DISCORD_WORKER_URL) {
+                // Publiczna kopia dla formularza. Bez reguł z instrukcji baza ją odrzuci.
+                try { await dbWrite('PUT', 'signupHook/url', url); publicSignupHook = url; }
+                catch (err) { console.warn(err); publicSignupHook = ''; copyFailed = true; }
+            }
             renderWebhookInputs();
-            setWebhookInfo(kind, 'Aktualnie: <span>✅ adres zapisany w bazie — kliknij „Wyślij test”, żeby sprawdzić</span>');
+            setWebhookInfo(kind, copyFailed
+                ? 'Zapisano w prywatnej części bazy, ale <span style="color:#ff8a8a;">❌ baza odrzuciła kopię dla formularza (węzeł signupHook)</span> — dodaj reguły z instrukcji i kliknij „Zapisz” jeszcze raz'
+                : 'Aktualnie: <span>✅ adres zapisany w bazie — kliknij „Wyślij test”, żeby sprawdzić</span>');
         } catch {
             alert('❌ Błąd zapisu do bazy danych.');
         }
@@ -3389,10 +3411,12 @@
         await sessionReady();
         try {
             if (isAdmin()) {
-                const [data, messageIds] = await Promise.all([fetchStrict('drivers'), fetchStrict('messageIds')]);
+                const [data, messageIds, formMarks] = await Promise.all([fetchStrict('drivers'), fetchStrict('messageIds'), publicGet('signupHook/sent').catch(() => null)]);
                 setDriversFromData(data);
                 await loadAttachmentIds();
                 globalDriversList.forEach(d => { if (!d.discordMessageId && messageIds && messageIds[d.id]) d.discordMessageId = messageIds[d.id]; });
+                // Karty wysłane przez formularz: ID wiadomości jest w znaczniku signupHook/sent/<id>.
+                globalDriversList.forEach(d => { if (!d.discordMessageId && formMarks && /^\d+$/.test(String(formMarks[d.id] || ''))) d.discordMessageId = formMarks[d.id]; });
                 driversAreFull = true;
             } else {
                 driversAreFull = false;
@@ -3631,7 +3655,7 @@
             successAlert.innerText = (driverSplit ? langData[currentLang].successReg : langData[currentLang].successRegNoSplit).replace('{rola}', rolaLabel).replace('{split}', driverSplit);
             successAlert.style.display = 'block';
             errorAlert.style.display = 'none';
-            await notifyNewSignup(data.name, newDriver);
+            await notifyNewSignup(data.name, newDriver, attachments);
             document.getElementById('registrationForm').reset();
             // reset() przywraca domyślny split i rolę — zostajemy w tej samej zakładce i dopasowujemy rolę.
             document.getElementById('driverSplit').value = driverSplit;
@@ -7890,9 +7914,9 @@
     }
     // Webhook nie jest znany stronie odwiedzającego — wiadomość wysyła pośrednik (discord-worker.js).
     // Pośrednik dostaje tylko ID zgłoszenia i grafikę; dane do pinga sam czyta z bazy.
-    // UWAGA: przez pośrednika załączniki nie trafiają na Discorda (robi to tylko wysyłka z panelu admina).
-    async function notifyNewSignup(id, d) {
-        if (!DISCORD_WORKER_URL) return;
+    // Załączniki (zdjęcia) pośrednik sam czyta z bazy i wysyła osobną wiadomością pod kartą.
+    async function notifyNewSignup(id, d, attachments = {}) {
+        if (!DISCORD_WORKER_URL) return notifyFromForm(id, d, attachments);
         try {
             const form = new FormData();
             form.append('id', id);
@@ -7902,8 +7926,62 @@
         } catch (err) { console.warn('Pośrednik Discord niedostępny', err); }
     }
 
+    // ---------- wysyłka z formularza (bez pośrednika) ----------
+    // Webhook zgłoszeń jest w signupHook/url (publiczna kopia z panelu). Gość wysyła kartę i zdjęcia sam,
+    // a po sukcesie zostawia znacznik signupHook/sent/<id>. Jeśli się nie uda (zamknięta karta, błąd Discorda),
+    // zgłoszenie dośle panel admina po zalogowaniu (sendPendingSignups).
+    async function postToHook(hook, form) {
+        for (let i = 0; i < 2; i++) {
+            const res = await fetch(`${hook}?wait=true`, { method: 'POST', body: form, signal: AbortSignal.timeout(20000) });
+            if (res.status === 429 && i === 0) {
+                const info = await res.json().catch(() => ({}));
+                await new Promise(r => setTimeout(r, Math.min(Math.max(Number(info.retry_after) || 1, 0.5), 5) * 1000));
+                continue;
+            }
+            if (!res.ok) { console.warn('Discord odrzucił wiadomość:', res.status); return null; }
+            return (await res.json().catch(() => null)) || {};
+        }
+        return null;
+    }
+    async function notifyFromForm(id, d, attachments) {
+        try {
+            const hook = await publicGet('signupHook/url');
+            if (typeof hook !== 'string' || !WEBHOOK_RE.test(hook)) return;
+            const card = signupCard(d, false);
+            const files = Object.entries(ATTACHMENTS)
+                .map(([kind, textKey]) => ({ filename: `${kind}.jpg`, title: attachmentTitle(textKey), blob: attachmentBlob(attachments[kind]) }))
+                .filter(f => f.blob);
+            const pingId = /^\d{17,20}$/.test(d.discordTag || '') ? d.discordTag : '';
+            const message = new FormData();
+            message.append('payload_json', JSON.stringify({
+                content: [pingId ? `<@${pingId}>` : '', discordAttachmentsLine({ files, denied: false })].filter(Boolean).join('\n'),
+                allowed_mentions: { parse: [], users: pingId ? [pingId] : [] }, // ping tylko tego kierowcy
+                attachments: [{ id: 0, filename: 'zgloszenie.png', description: `${card.status}: ${card.nick}`.slice(0, 1024) }]
+            }));
+            message.append('files[0]', await renderSignupCard(card), 'zgloszenie.png');
+            const sent = await postToHook(hook, message);
+            if (!sent) return; // bez znacznika — panel dośle kartę
+            if (files.length) {
+                const names = files.map((f, i) => `${i + 1}_${f.filename}`);
+                const safeNick = String(card.nick).replace(/([\\*_~`|>\[\]])/g, '\\$1');
+                const form = new FormData();
+                form.append('payload_json', JSON.stringify({
+                    content: [`📎 **${safeNick}** — załączniki:`, ...files.map((f, i) => `${i + 1}. ${f.title}`)].join('\n').slice(0, 2000),
+                    allowed_mentions: { parse: [] },
+                    attachments: files.map((f, i) => ({ id: i, filename: names[i], description: `${f.title}: ${card.nick}`.slice(0, 1024) }))
+                }));
+                files.forEach((f, i) => form.append(`files[${i}]`, f.blob, names[i]));
+                // Karta już jest na Discordzie, więc nawet gdy zdjęcia nie pójdą, znacznik zostaje (zdjęcia widać w panelu).
+                if (!(await postToHook(hook, form))) console.warn('Discord: zdjęcia nie poszły — zobaczysz je w panelu (📎)');
+            }
+            // Znacznik niesie ID wiadomości z kartą — dzięki niemu edycja z panelu usunie starą kartę.
+            await fetch(`${firebaseBaseUrl}signupHook/sent/${id}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(String(sent.id || 'sent')) });
+        } catch (err) { console.warn('Discord: wysyłka z formularza nieudana', err); }
+    }
+
     // ---------- automatyczne powiadomienia o nowych zgłoszeniach (bez pośrednika) ----------
-    // Wysyła je zalogowany panel admina: webhook zostaje w prywatnej części bazy.
+    // Działa tylko przy pustym DISCORD_WORKER_URL. Zalogowany panel admina wysyła zgłoszenia, których nie wysłał formularz
+    // (albo wszystkie, gdy w bazie nie ma jeszcze publicznej kopii webhooka — wtedy webhook czyta z prywatnej części bazy).
     const AUTO_EVERY_MS = 15000;
     let autoRunning = false;
     const autoFailures = {};
@@ -7933,9 +8011,15 @@
             await dbWrite('PUT', 'private/autoNotifySince', since);
         }
         const [drivers, messageIds, marks] = await Promise.all(['drivers', 'messageIds', 'notify'].map(fetchStrict));
+        // Formularz sam wysyła zgłoszenia, gdy w bazie jest publiczna kopia webhooka. Panel bierze wtedy tylko te bez
+        // znacznika od formularza i starsze niż 2 min (gość miał czas dokończyć wysyłkę).
+        let publicHook = null, formMarks = null;
+        try { [publicHook, formMarks] = await Promise.all([publicGet('signupHook/url'), publicGet('signupHook/sent')]); } catch { /* brak reguł signupHook */ }
+        const formSends = typeof publicHook === 'string' && WEBHOOK_RE.test(publicHook);
         const all = Object.entries(asMap(drivers)).filter(([, d]) => d && typeof d === 'object');
         const pending = all.filter(([id, d]) => typeof d.createdAt === 'number' && d.createdAt >= since
-                && !d.discordMessageId && !(messageIds || {})[id] && !(marks || {})[id])
+                && !d.discordMessageId && !(messageIds || {})[id] && !(marks || {})[id]
+                && !(formMarks || {})[id] && !(formSends && Date.now() - d.createdAt < 2 * 60 * 1000))
             .sort((a, b) => a[1].createdAt - b[1].createdAt);
         // Nowe zgłoszenia pokazujemy od razu w tabeli, o ile admin niczego w niej właśnie nie wpisuje.
         const unknown = pending.some(([id]) => !globalDriversList.some(x => x.id === id));
