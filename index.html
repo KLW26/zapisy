@@ -1945,6 +1945,7 @@
                         <div class="form-group"><input type="text" id="whRegInput" placeholder="https://discord.com/api/webhooks/…" spellcheck="false" autocomplete="off"></div>
                         <button class="btn-set-unlock" onclick="saveWebhook('registrations')">Zapisz</button>
                         <button class="btn-clear-unlock" style="color:var(--text-light);" onclick="testWebhook('registrations')">Wyślij test</button>
+                        <button class="btn-clear-unlock" style="color:var(--text-light);" onclick="checkFormSendingUi()" title="Sprawdza, czy formularz odwiedzającego sam wyśle zgłoszenie na Discorda (bez otwartego panelu)">🔍 Sprawdź wysyłkę z formularza</button>
                     </div>
                     <div class="current-unlock-info" id="whRegInfo"></div>
                 </div>
@@ -2999,6 +3000,45 @@
     // Kopia webhooka zgłoszeń dla formularza: signupHook/url (czytelna publicznie, zapisuje ją tylko admin).
     // Gość wysyła nią zgłoszenie sam; po sukcesie zostawia znacznik signupHook/sent/<id>, żeby panel nie wysłał go drugi raz.
     let publicSignupHook = '';
+    // Wynik sprawdzenia, czy formularz gościa może sam wysłać zgłoszenie: { ok, why, at }.
+    let formSendState = null;
+
+    // Czy formularz odwiedzającego dotrze do Discorda: jest publiczna kopia webhooka (signupHook/url) i da się ją
+    // odczytać BEZ logowania. Gdy kopii brakuje albo jest nieaktualna, admin zapisuje ją sam (nie trzeba klikać „Zapisz”).
+    async function checkFormSending({ repair = true } = {}) {
+        const done = (ok, why = '') => (formSendState = { ok, why, at: Date.now() });
+        if (DISCORD_WORKER_URL) return done(true);
+        if (!webhookUrl || !WEBHOOK_RE.test(webhookUrl)) { publicSignupHook = ''; return done(false, 'brak webhooka zgłoszeń — wklej go w panelu i kliknij „Zapisz”.'); }
+        const publicRead = async () => { try { const v = await publicGet('signupHook/url'); return { v: typeof v === 'string' ? v : '' }; } catch (err) { return { err }; } };
+        let r = await publicRead();
+        let writeErr = null;
+        if (r.v !== webhookUrl && repair) {
+            try { await dbWrite('PUT', 'signupHook/url', webhookUrl); } catch (err) { writeErr = err; }
+            if (!writeErr) r = await publicRead();
+        }
+        publicSignupHook = r.v === webhookUrl ? webhookUrl : '';
+        if (r.v === webhookUrl) return done(true);
+        const rulesHint = 'W Firebase otwórz Realtime Database → Reguły, wklej zawartość pliku database.rules.json i kliknij „Opublikuj”, a potem odśwież panel.';
+        if (writeErr) return done(false, `baza nie pozwala zapisać kopii webhooka dla formularza (${(String(writeErr.message).match(/HTTP \d+/) || ['błąd'])[0]}). ${rulesHint}`);
+        if (r.err) return done(false, `odwiedzający nie mogą odczytać signupHook/url (${r.err.status ? 'HTTP ' + r.err.status : 'brak połączenia'}). ${rulesHint}`);
+        return done(false, 'publiczna kopia webhooka nie zapisała się w bazie. Kliknij „Zapisz” przy webhooku zgłoszeń.');
+    }
+    // Przycisk „Sprawdź wysyłkę z formularza”: sprawdza bazę i wysyła wiadomość próbną tą samą drogą co odwiedzający.
+    async function checkFormSendingUi() {
+        setWebhookInfo('registrations', 'Sprawdzanie wysyłki z formularza…');
+        const st = await checkFormSending();
+        renderWebhookInputs();
+        if (!st.ok) return;
+        try {
+            const hook = await publicGet('signupHook/url'); // bez logowania — jak gość
+            const res = await fetch(`${hook}?wait=true`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: '🧪 Test wysyłki z formularza (tak jak od odwiedzającego) — działa!' }) });
+            setWebhookInfo('registrations', res.ok
+                ? 'Wynik: <span>✅ formularz odczytał webhook z bazy i wiadomość dotarła na Discorda — zgłoszenia pójdą bez panelu</span>'
+                : `Wynik: <span style="color:#ff8a8a;">❌ baza jest w porządku, ale Discord odpowiedział ${res.status}</span> — sprawdź webhook przyciskiem „Wyślij test”`);
+        } catch {
+            setWebhookInfo('registrations', 'Wynik: <span style="color:#ff8a8a;">❌ brak połączenia z Discordem (internet albo blokada reklam)</span>');
+        }
+    }
 
     function setWebhookInfo(kind, html) {
         const el = document.getElementById(WEBHOOKS[kind].info);
@@ -3009,9 +3049,11 @@
             const inp = document.getElementById(w.input);
             if (inp) inp.value = w.get();
             const formInfo = kind === 'registrations' && !DISCORD_WORKER_URL && webhooksFromDb[kind]
-                ? (publicSignupHook && publicSignupHook === w.get()
-                    ? ' · ✅ formularz wysyła zgłoszenia sam'
-                    : ' · <span style="color:#fb923c;">⚠️ formularz jeszcze nie zna adresu — dodaj reguły z instrukcji i kliknij „Zapisz”</span>')
+                ? (formSendState && !formSendState.ok
+                    ? ` · <span style="color:#fb923c;">⚠️ formularz NIE wysyła sam: ${escapeHtml(formSendState.why)}</span>`
+                    : publicSignupHook && publicSignupHook === w.get()
+                        ? ' · ✅ formularz wysyła zgłoszenia sam'
+                        : ' · <span style="color:#fb923c;">⚠️ formularz jeszcze nie zna adresu — dodaj reguły z instrukcji i kliknij „Zapisz”</span>')
                 : '';
             setWebhookInfo(kind, webhooksFromDb[kind]
                 ? `Aktualnie: <span>adres zapisany w bazie</span>${formInfo}`
@@ -3029,8 +3071,7 @@
                 if (typeof v[kind] === 'string' && WEBHOOK_RE.test(v[kind])) { w.set(v[kind]); webhooksFromDb[kind] = true; }
             });
         }
-        try { const pub = await publicGet('signupHook/url'); publicSignupHook = typeof pub === 'string' && WEBHOOK_RE.test(pub) ? pub : ''; }
-        catch { publicSignupHook = ''; }
+        try { await checkFormSending(); } catch (err) { console.warn(err); publicSignupHook = ''; }
         renderWebhookInputs();
     }
     async function saveWebhook(kind) {
@@ -3044,13 +3085,13 @@
             webhooksFromDb[kind] = true;
             let copyFailed = false;
             if (kind === 'registrations' && !DISCORD_WORKER_URL) {
-                // Publiczna kopia dla formularza. Bez reguł z instrukcji baza ją odrzuci.
-                try { await dbWrite('PUT', 'signupHook/url', url); publicSignupHook = url; }
+                // Publiczna kopia dla formularza. Bez reguł z instrukcji baza ją odrzuci albo goście jej nie odczytają.
+                try { copyFailed = !(await checkFormSending()).ok; }
                 catch (err) { console.warn(err); publicSignupHook = ''; copyFailed = true; }
             }
             renderWebhookInputs();
             setWebhookInfo(kind, copyFailed
-                ? 'Zapisano w prywatnej części bazy, ale <span style="color:#ff8a8a;">❌ baza odrzuciła kopię dla formularza (węzeł signupHook)</span> — dodaj reguły z instrukcji i kliknij „Zapisz” jeszcze raz'
+                ? `Zapisano w prywatnej części bazy, ale <span style="color:#ff8a8a;">❌ formularz nie będzie wysyłał sam:</span> ${escapeHtml((formSendState && formSendState.why) || 'baza odrzuciła kopię (węzeł signupHook).')}`
                 : 'Aktualnie: <span>✅ adres zapisany w bazie — kliknij „Wyślij test”, żeby sprawdzić</span>');
         } catch {
             alert('❌ Błąd zapisu do bazy danych.');
@@ -8058,7 +8099,7 @@
     async function notifyFromForm(id, d, attachments) {
         try {
             const hook = await publicGet('signupHook/url');
-            if (typeof hook !== 'string' || !WEBHOOK_RE.test(hook)) return;
+            if (typeof hook !== 'string' || !WEBHOOK_RE.test(hook)) { console.warn('Discord: w bazie nie ma publicznego webhooka (signupHook/url) — zgłoszenie dośle panel admina.'); return; }
             const card = signupCard(d, false);
             const files = Object.entries(ATTACHMENTS)
                 .map(([kind, textKey]) => ({ filename: `${kind}.jpg`, title: attachmentTitle(textKey, SPLIT_KEY[d.split]), blob: attachmentBlob(attachments[kind]) }))
@@ -8159,8 +8200,13 @@
         if (!filesProblem && brokenFiles) filesProblem = `nie udało się wysłać zdjęć (zgłoszeń: ${brokenFiles}). Szczegóły: F12 → Console.`;
         const time = new Date().toLocaleTimeString('pl-PL');
         const broken = Object.keys(autoFailures).length; // błąd zostaje widoczny do odświeżenia strony
-        autoStatus(filesProblem && !broken ? `⚠️ ${filesProblem} (${time})` : broken ? `⚠️ były błędy wysyłki (zgłoszeń: ${broken}). Sprawdź webhook; szczegóły: F12 → Console. (${time})`
-            : `✅ aktywne — zostaw tę kartę otwartą. Ostatnie sprawdzenie: ${time}.`);
+        // Gdy formularz nie może wysyłać sam, zgłoszenia idą na Discorda dopiero przy otwartym panelu — mówimy to wprost.
+        if (!formSendState || (!formSendState.ok && Date.now() - formSendState.at > 60000)) { try { await checkFormSending(); renderWebhookInputs(); } catch (err) { console.warn(err); } }
+        const formNote = DISCORD_WORKER_URL || !formSendState ? '' : formSendState.ok
+            ? ' Formularz wysyła zgłoszenia sam.'
+            : ` ⚠️ FORMULARZ NIE WYSYŁA SAM — zgłoszenia idą na Discorda dopiero przy otwartym panelu. Powód: ${formSendState.why}`;
+        autoStatus((filesProblem && !broken ? `⚠️ ${filesProblem} (${time})` : broken ? `⚠️ były błędy wysyłki (zgłoszeń: ${broken}). Sprawdź webhook; szczegóły: F12 → Console. (${time})`
+            : `✅ aktywne — zostaw tę kartę otwartą. Ostatnie sprawdzenie: ${time}.`) + formNote);
     }
     async function autoNotifyTick() {
         if (autoRunning || DISCORD_WORKER_URL) return;
