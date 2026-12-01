@@ -3029,14 +3029,28 @@
         const st = await checkFormSending();
         renderWebhookInputs();
         if (!st.ok) return;
+        // Cała droga gościa: webhook z bazy (bez logowania) → grafika karty → wysyłka wieloczęściowa na Discorda.
+        let step = 'odczyt webhooka z bazy';
         try {
-            const hook = await publicGet('signupHook/url'); // bez logowania — jak gość
-            const res = await fetch(`${hook}?wait=true`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: '🧪 Test wysyłki z formularza (tak jak od odwiedzającego) — działa!' }) });
+            const hook = await publicGet('signupHook/url');
+            step = 'rysowanie karty zgłoszenia';
+            const card = signupCard({ driverStatus: 'Główny', gamertag: 'TEST', discordTag: '', firstname: 'Test', lastname: 'Wysyłki', platform: '—', device: '—', asysty: '—', reserveWantsMain: false, birthdate: '', extra: {}, split: 'Split 1' }, false);
+            card.status = 'Test wysyłki z formularza';
+            const form = new FormData();
+            form.append('payload_json', JSON.stringify({
+                content: '🧪 Test wysyłki z formularza (tak jak od odwiedzającego) — działa!',
+                allowed_mentions: { parse: [] },
+                attachments: [{ id: 0, filename: 'zgloszenie.png', description: 'Test wysyłki z formularza' }]
+            }));
+            form.append('files[0]', await renderSignupCard(card), 'zgloszenie.png');
+            step = 'wysyłka na Discorda';
+            const res = await fetch(`${hook}?wait=true`, { method: 'POST', body: form, signal: AbortSignal.timeout(20000) });
             setWebhookInfo('registrations', res.ok
-                ? 'Wynik: <span>✅ formularz odczytał webhook z bazy i wiadomość dotarła na Discorda — zgłoszenia pójdą bez panelu</span>'
+                ? 'Wynik: <span>✅ formularz odczytał webhook z bazy, narysował kartę i wysłał ją na Discorda — zgłoszenia pójdą bez panelu</span>'
                 : `Wynik: <span style="color:#ff8a8a;">❌ baza jest w porządku, ale Discord odpowiedział ${res.status}</span> — sprawdź webhook przyciskiem „Wyślij test”`);
-        } catch {
-            setWebhookInfo('registrations', 'Wynik: <span style="color:#ff8a8a;">❌ brak połączenia z Discordem (internet albo blokada reklam)</span>');
+        } catch (err) {
+            console.warn('Test wysyłki z formularza:', err);
+            setWebhookInfo('registrations', `Wynik: <span style="color:#ff8a8a;">❌ błąd na etapie: ${step}</span> (${escapeHtml(String((err && err.message) || err))}). Szczegóły: F12 → Console.`);
         }
     }
 
@@ -4323,7 +4337,21 @@
             items.forEach(t => { t.lines = wrap(t.value, width - 44, 3); });
             rows.push({ items, width, height: 80 + Math.max(...items.map(t => t.lines.length)) * 36 });
         }
-        const TOP = 420;
+        // Plakietka z własnym zdaniem (np. przy chęci jazdy) często nie mieści się w rzędzie obok splitu i roli —
+        // wtedy idzie pod spód, zawinięta w ramkę.
+        g.font = ui(23);
+        let usedW = PAD;
+        const inlineBadges = [], noteBadges = [];
+        d.badges.forEach(b => {
+            const w = g.measureText(b.text).width + 44;
+            if (b.note && usedW + w > W - PAD) {
+                b.lines = wrap(b.text, INNER - 44, 3);
+                b.w = Math.min(INNER, Math.max(...b.lines.map(l => g.measureText(l).width)) + 44);
+                noteBadges.push(b);
+            } else { b.w = w; inlineBadges.push(b); usedW += w + 14; }
+        });
+        const noteH = noteBadges.reduce((sum, b) => sum + 28 + b.lines.length * 32 + 12, 0);
+        const TOP = 420 + noteH;
         const H = TOP + rows.reduce((sum, r) => sum + r.height + GAP, 0) + 86;
         canvas.width = W;
         canvas.height = H;
@@ -4382,15 +4410,25 @@
 
         // Plakietki: split, rola, chęć awansu.
         let bx = PAD;
-        d.badges.forEach(b => {
+        inlineBadges.forEach(b => {
             g.font = ui(23);
-            const w = g.measureText(b.text).width + 44;
+            const w = b.w;
             box(bx, 310, w, 56, 10);
             if (b.fill) { g.fillStyle = b.fill; g.fill(); }
             else { g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,0.35)'; g.stroke(); }
             g.fillStyle = b.ink || '#ffffff';
             g.fillText(b.text, bx + 22, 346);
             bx += w + 14;
+        });
+        let ny = 380;
+        noteBadges.forEach(b => {
+            const h = 28 + b.lines.length * 32;
+            g.font = ui(23);
+            box(PAD, ny, b.w, h, 10);
+            g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,0.35)'; g.stroke();
+            g.fillStyle = b.ink || '#ffffff';
+            b.lines.forEach((line, i) => g.fillText(line, PAD + 22, ny + 38 + i * 32));
+            ny += h + 12;
         });
 
         // Kafelki z danymi.
@@ -4421,6 +4459,15 @@
         return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Nie udało się utworzyć grafiki')), 'image/png'));
     }
 
+    // Plakietka „chęć jazdy” na karcie pokazuje dokładnie to zdanie, które kierowca zaznaczył w formularzu SWOJEGO splitu
+    // (pole „Opcjonalne”, wersja polska): zapisane w edycji strony dla tego splitu albo domyślne.
+    function interestBadgeText(split) {
+        const sk = SPLIT_KEY[split];
+        const own = ((((savedPageCustom.splits || {})[sk] || {}).texts || {}).pl || {}).lblReserveInterest;
+        const shared = ((savedPageCustom.texts || {}).pl || {}).lblReserveInterest;
+        return String(own || shared || DEFAULT_TEXTS.pl.lblReserveInterest).replace(/\s+/g, ' ').trim();
+    }
+
     // Treść karty zgłoszenia — wspólna dla panelu admina i formularza.
     function signupCard(d, isEdit) {
         const { driverStatus, gamertag, discordTag, firstname, lastname, platform, device, asysty, reserveWantsMain, birthdate, extra } = d;
@@ -4442,7 +4489,7 @@
             badges: [
                 ...(driverSplit ? [{ text: driverSplit.toUpperCase(), fill: splitColor }] : []),
                 isReserve ? { text: 'REZERWA', fill: '#f59e0b', ink: '#161200' } : { text: 'SKŁAD GŁÓWNY', fill: '#f4f5f7', ink: '#101116' },
-                ...(reserveWantsMain ? [{ text: 'CHĘĆ JAZDY: TAK' }] : [])
+                ...(reserveWantsMain ? [{ text: interestBadgeText(driverSplit), note: true }] : [])
             ],
             tiles: [
                 { label: 'Platforma', value: platform },
