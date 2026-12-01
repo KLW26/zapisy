@@ -1379,9 +1379,9 @@
         .block-tools .bt-hide.is-off { background: #15803d; }
         /* Widoczność wg roli: poza edycją ramka znika, w edycji widać wszystkie. */
         body:not(.page-edit-mode) [data-block].block-off-role { display: none !important; }
-        body.page-edit-mode .block-tools select.bt-audience { pointer-events: auto; cursor: pointer; width: auto; height: auto; min-height: 0; margin: 0; padding: 3px 4px; font-family: 'Inter', sans-serif; font-size: 0.7rem; background: #334155; color: #fff; }
+        body.page-edit-mode #publicArea .block-tools select.bt-audience { pointer-events: auto; cursor: pointer; width: auto; height: auto; min-height: 0; margin: 0; padding: 3px 4px; font-family: 'Inter', sans-serif; font-size: 0.7rem; background: #334155; color: #fff; }
         @media (max-width: 768px) { .block-tools .bt-handle { max-width: 84px; overflow: hidden; text-overflow: ellipsis; } }
-        body.page-edit-mode .block-tools select.bt-audience.is-limited { background: #b45309; }
+        body.page-edit-mode #publicArea .block-tools select.bt-audience.is-limited { background: #b45309; }
         .block-tools select.bt-audience option { background: #1e293b; color: #fff; }
         .block-tools .bt-gear, .block-tools .bt-opts { background: #334155; cursor: pointer; }
         .block-tools .bt-gear:hover, .block-tools .bt-opts:hover { background: #1e293b; }
